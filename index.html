@@ -10,73 +10,89 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo">∞</span><div><h1>Arduino Explorador</h1><small>Laboratorio de 4° de Primaria</small></div></div>
-  <nav class="tabs">
-    <button class="tab active" data-view="experiments">🧪 Experimentos</button>
-    <button class="tab" data-view="free">🎨 Mis inventos</button>
-    <button class="help" id="helpBtn" title="Ver tutorial">?</button>
+  <button class="brand" data-go="home"><span class="logo">∞</span><span><b>Arduino Explorador</b><small>Laboratorio de 4° de Primaria</small></span></button>
+  <nav class="nav">
+    <button data-go="home">🏠 Inicio</button>
+    <button data-go="arduino">🔌 La tarjeta</button>
+    <button data-go="lab">🧪 Laboratorio</button>
+    <button class="help" id="helpBtn" title="Cómo funciona el simulador">?</button>
   </nav>
 </header>
 
-<main>
-  <aside class="side" id="side"></aside>
-
-  <section class="lab">
-    <div class="mission" id="mission"></div>
-    <div class="workspace">
-      <div class="panel blocks-panel">
-        <h2>🧩 Bloques</h2>
-        <p class="hint">Toca un bloque para ponerlo en tu programa</p>
-        <div class="palette" id="palette"></div>
-      </div>
-
-      <div class="panel program-panel">
-        <h2>📜 Mi programa</h2>
-        <div class="section active" data-sec="setup">
-          <div class="sec-title">⚡ Al iniciar <small>(se hace 1 vez)</small></div>
-          <div class="slot" id="setupList"></div>
-        </div>
-        <div class="section" data-sec="loop">
-          <div class="sec-title">🔁 Repetir siempre</div>
-          <div class="slot" id="loopList"></div>
-        </div>
-        <button class="btn ghost small" id="clearBtn">🗑️ Borrar todo</button>
-      </div>
-
-      <div class="panel board-panel">
-        <div class="controls">
-          <button class="btn go" id="runBtn">▶ Ejecutar</button>
-          <button class="btn stop" id="stopBtn">■ Parar</button>
-          <label class="speed">🐢 <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1"> 🐇</label>
-          <button class="btn ghost" id="codeBtn">&lt;/&gt; Código</button>
-        </div>
-        <div class="board-wrap"><svg id="board" viewBox="0 0 900 430" aria-label="Placa Arduino UNO y componentes"></svg></div>
-        <div class="free-tools" id="freeTools"></div>
-        <pre class="code" id="code" hidden></pre>
-      </div>
+<!-- ============ INICIO ============ -->
+<section class="view" id="view-home">
+  <div class="hero">
+    <div class="hero-text">
+      <span class="pill">🤖 Con Chispi, tu guía</span>
+      <h1>¡Aprende a programar una tarjeta <span>Arduino</span> de verdad!</h1>
+      <p>Enciende luces, haz música y mueve motores usando bloques de colores. Sigue los pasos en orden y conviértete en inventor.</p>
+      <div class="progress"><div class="bar"><i id="homeBar"></i></div><span id="homeProg"></span></div>
     </div>
-    <div class="chispi"><div class="bot">🤖</div><p id="chispiMsg">¡Hola! Soy Chispi. Elige un experimento para empezar.</p></div>
-  </section>
-</main>
+    <figure class="hero-photo"><img id="heroImg" alt="Tarjeta Arduino UNO real"></figure>
+  </div>
+  <div class="cards" id="homeCards"></div>
+  <footer class="credits" id="credits"></footer>
+</section>
 
-<div class="overlay" id="tutorial" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
-    <div class="tut-art" id="tutArt"></div>
-    <div class="tut-body">
-      <div class="tut-step" id="tutStep"></div>
-      <h2 id="tutTitle"></h2>
-      <p id="tutText"></p>
-      <div class="dots" id="tutDots"></div>
-      <div class="tut-actions">
-        <button class="btn ghost" id="tutPrev">← Atrás</button>
-        <button class="btn go" id="tutNext">Siguiente →</button>
+<!-- ============ LA TARJETA ============ -->
+<section class="view" id="view-arduino" hidden>
+  <div class="ard-head"><h1>🔌 Conoce la tarjeta Arduino UNO</h1><button class="btn go" id="boardTourBtn">▶ Recorrido guiado</button></div>
+  <div class="ard-grid">
+    <div class="photo-box"><div class="photo-wrap" id="partsPhoto"></div><p class="hint">Toca los números para descubrir cada parte.</p></div>
+    <div class="part-info" id="partInfo"></div>
+  </div>
+  <h2 class="sub">🧰 Los componentes</h2>
+  <div class="comp-gallery" id="compGallery"></div>
+</section>
+
+<!-- ============ LABORATORIO ============ -->
+<section class="view" id="view-lab" hidden>
+  <div class="labbar">
+    <div class="mode-switch"><button data-mode="experiments" class="on">🧪 Misiones</button><button data-mode="free">🎨 Mis inventos</button></div>
+    <div class="mission-pick" id="missionPick"></div>
+    <div class="labbar-actions" id="labActions"></div>
+  </div>
+  <div class="labgrid">
+    <div class="code-area"><div id="blockly"></div></div>
+    <div class="stage">
+      <div class="controls">
+        <button class="btn go" id="runBtn">▶ Ejecutar</button>
+        <button class="btn stop" id="stopBtn">■ Parar</button>
+        <label class="speed" title="Velocidad">🐢<input type="range" id="speed" min="0.25" max="3" step="0.25" value="1">🐇</label>
+        <button class="btn ghost" id="codeBtn">&lt;/&gt;</button>
       </div>
+      <div class="board-wrap"><svg id="board" viewBox="0 0 1440 810" aria-label="Tarjeta Arduino UNO y componentes"></svg></div>
+      <div class="free-tools" id="freeTools"></div>
+      <div class="chispi"><div class="bot">🤖</div><p id="chispiMsg">¡Hola! Soy Chispi.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Modal genérico -->
+<div class="overlay" id="modal" hidden><div class="dialog"><h2 id="mTitle"></h2><div id="mBody"></div><div class="dialog-actions" id="mActions"></div></div></div>
+
+<!-- Tour pop-up -->
+<div class="tour" id="tour" hidden>
+  <div class="tour-spot" id="tourSpot"></div>
+  <div class="tour-pop" id="tourPop" role="dialog" aria-modal="true">
+    <div class="tour-art" id="tourArt"></div>
+    <div class="tour-body">
+      <div class="tour-step" id="tourStep"></div>
+      <h2 id="tourTitle"></h2>
+      <p id="tourText"></p>
+      <div class="dots" id="tourDots"></div>
+      <div class="tour-actions"><button class="btn ghost" id="tourPrev">← Atrás</button><button class="btn go" id="tourNext">Siguiente →</button></div>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/es.js"></script>
 <script src="js/data.js"></script>
+<script src="js/blocks.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
