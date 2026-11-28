@@ -21,8 +21,19 @@ const state = {
 };
 
 /* ======================= Navegación ======================= */
-function go(view) {
+const STEPS = ["board", "sim", "project"];
+const STEP_NAME = { board: "1. Conoce la tarjeta", sim: "2. Cómo funciona el simulador", project: "3. Tu primer proyecto guiado" };
+const nextStep = () => STEPS.find(k => !toursDone().includes(k));
+const labOpen = () => !nextStep();
+function lockedMsg() {
+  const k = nextStep();
+  modal("🔒 ¡Todavía no!", `<p style="font-size:18px">Antes de entrar al laboratorio tienes que completar los 3 pasos del camino del inventor.</p><p style="font-size:18px">Te falta: <b>${STEP_NAME[k]}</b></p>`, [[`Ir a ${STEP_NAME[k]} →`, "go", () => startTour(k)]]);
+}
+function go(view, force) {
+  if (view === "lab" && !labOpen() && !force) { if (state.view !== "home") go("home"); lockedMsg(); return; }
   state.view = view;
+  if (location.hash !== "#/" + view) history.replaceState(null, "", "#/" + view);
+  $$(".nav [data-go=lab]").forEach(b => b.textContent = labOpen() ? "🧪 Laboratorio" : "🔒 Laboratorio");
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   $$(".nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === view));
   if (view === "home") renderHome();
@@ -41,11 +52,11 @@ function renderHome() {
   const lv1 = EXPERIMENTS.filter(x => !x.level), lv2 = EXPERIMENTS.filter(x => x.level === 2);
   const cards = [
     { n: "Paso 1", ic: "🔌", bg: "#E6F1FB", t: "Conoce la tarjeta", p: "Descubre las partes de un Arduino UNO real con fotos.", go: "Ver recorrido →", act: "tour:board", done: tours.includes("board") },
-    { n: "Paso 2", ic: "🕹️", bg: "#EEEDFE", t: "Cómo funciona el simulador", p: "Aprende a usar los bloques, la tarjeta y los botones.", go: "Ver tutorial →", act: "tour:sim", done: tours.includes("sim") },
-    { n: "Paso 3", ic: "🚀", bg: "#E1F5EE", t: "Tu primer proyecto guiado", p: "Haz parpadear un LED paso a paso con Chispi.", go: "Empezar →", act: "tour:project", done: tours.includes("project") },
-    { n: `${lv1.filter(x => done.includes(x.id)).length}/${lv1.length}`, ic: "🧪", bg: "#FFE3E0", t: "Misiones", p: "Semáforos, alarmas, música y robots. ¡Comprueba si lo lograste!", go: "Ir a las misiones →", act: "missions" },
-    { n: level2Open() ? `${lv2.filter(x => done.includes(x.id)).length}/${lv2.length}` : "🔒", ic: "📦", bg: "#FFF1CC", t: "Nivel 2: Variables", p: level2Open() ? "Aprende a guardar números en cajitas con nombre." : `Se abre al completar ${UNLOCK_LEVEL2} misiones.`, go: level2Open() ? "Aprender variables →" : "Bloqueado", act: "level2", locked: !level2Open() },
-    { n: "Libre", ic: "🎨", bg: "#FBEAF0", t: "Mis inventos", p: "Elige tus componentes y crea lo que imagines.", go: "Crear →", act: "free" },
+    { n: "Paso 2", ic: "🕹️", bg: "#EEEDFE", t: "Cómo funciona el simulador", p: "Aprende a usar los bloques, la tarjeta y los botones.", go: "Ver tutorial →", act: "tour:sim", done: tours.includes("sim"), locked: !tours.includes("board") },
+    { n: "Paso 3", ic: "🚀", bg: "#E1F5EE", t: "Tu primer proyecto guiado", p: "Haz parpadear un LED paso a paso con Chispi.", go: "Empezar →", act: "tour:project", done: tours.includes("project"), locked: !tours.includes("sim") },
+    { n: `${lv1.filter(x => done.includes(x.id)).length}/${lv1.length}`, ic: "🧪", bg: "#FFE3E0", t: "Misiones", p: "Semáforos, alarmas, música y robots. ¡Comprueba si lo lograste!", go: labOpen() ? "Ir a las misiones →" : "🔒 Termina los 3 pasos", act: "missions", locked: !labOpen() },
+    { n: level2Open() ? `${lv2.filter(x => done.includes(x.id)).length}/${lv2.length}` : "🔒", ic: "📦", bg: "#FFF1CC", t: "Nivel 2: Variables", p: level2Open() ? "Aprende a guardar números en cajitas con nombre." : `Se abre al completar ${UNLOCK_LEVEL2} misiones.`, go: level2Open() ? "Aprender variables →" : "Bloqueado", act: "level2", locked: !labOpen() || !level2Open() },
+    { n: "Libre", ic: "🎨", bg: "#FBEAF0", t: "Mis inventos", p: "Elige tus componentes y crea lo que imagines.", go: labOpen() ? "Crear →" : "🔒 Termina los 3 pasos", act: "free", locked: !labOpen() },
   ];
   $("#homeCards").innerHTML = cards.map(c => `<button class="card ${c.done ? "done" : ""} ${c.locked ? "locked" : ""}" data-act="${c.act}">
     <span class="num">${c.n}</span><span class="ic" style="background:${c.bg}">${c.ic}</span><h3>${c.t}</h3><p>${c.p}</p><span class="go-txt">${c.go}</span></button>`).join("");
@@ -53,6 +64,8 @@ function renderHome() {
 }
 $("#homeCards").addEventListener("click", e => {
   const a = e.target.closest("[data-act]")?.dataset.act; if (!a) return;
+  if (a.startsWith("tour:") && STEPS.indexOf(a.slice(5)) > STEPS.indexOf(nextStep() ?? "project")) return toast(`Primero completa: ${STEP_NAME[nextStep()]} 🔒`);
+  if (!a.startsWith("tour:") && !labOpen()) return lockedMsg();
   if (a.startsWith("tour:")) startTour(a.slice(5));
   if (a === "missions") { go("lab"); setMode("experiments"); }
   if (a === "free") { go("lab"); setMode("free"); }
@@ -372,7 +385,8 @@ const WAIT_MSG = { hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir 
 const tour = { key: null, i: 0, seen: new Set(), timer: null, poll: null };
 function startTour(key) {
   const t = TOURS[key]; stop();
-  if (t.view) go(t.view);
+  if (t.view) go(t.view, true);
+  document.body.classList.add("touring");
   if (t.view === "arduino") renderArduino();
   if (t.view === "lab") { if (t.mission) { state.mode = "experiments"; openMission(t.mission, t.fresh); } else if (state.mode !== "experiments") setMode("experiments"); }
   if (key === "project") state.lastCheckOk = null;
@@ -423,16 +437,24 @@ addEventListener("resize", placeTour); addEventListener("scroll", placeTour, tru
 $("#tourNext").onclick = () => {
   const t = TOURS[tour.key];
   if (tour.i === t.steps.length - 1) {
-    clearInterval(tour.poll); clearInterval(tour.timer); $("#tour").hidden = true;
+    clearInterval(tour.poll); clearInterval(tour.timer); $("#tour").hidden = true; document.body.classList.remove("touring");
     const d = toursDone(); if (!d.includes(tour.key)) { d.push(tour.key); store.set("tours", d); }
-    toast(`¡Completaste: ${t.name}! ✅`); if (state.view === "home") renderHome(); return;
+    toast(`¡Completaste: ${t.name}! ✅`);
+    const nk = nextStep();
+    if (STEPS.includes(tour.key)) {
+      if (nk) { go("home"); modal("🎉 ¡Paso completado!", `<p style="font-size:18px">Siguiente paso: <b>${STEP_NAME[nk]}</b></p>`, [[`Ir al paso ${STEP_NAME[nk]} →`, "go", () => startTour(nk)]]); }
+      else if (tour.key === "project") { go("lab"); modal("🔓 ¡Laboratorio desbloqueado!", '<p style="font-size:18px">Ya puedes hacer todas las misiones y tus propios inventos.</p>'); }
+    }
+    if (state.view === "home") renderHome(); return;
   }
   tour.i++; renderTour();
 };
 $("#tourPrev").onclick = () => { if (tour.i > 0) { tour.i--; renderTour(); } };
 document.addEventListener("keydown", e => { if (!$("#tour").hidden && e.key === "Escape") e.preventDefault(); });
-$("#helpBtn").onclick = () => startTour("sim");
+$("#helpBtn").onclick = () => startTour(toursDone().includes("board") ? "sim" : "board");
+addEventListener("hashchange", () => { const v = location.hash.replace("#/", ""); if (["home", "arduino", "lab"].includes(v) && v !== state.view) go(v); });
 
 /* ======================= Inicio ======================= */
-go("home");
+const startView = location.hash.replace("#/", "");
+go(["arduino", "lab"].includes(startView) ? startView : "home");
 if (!toursDone().includes("welcome")) startTour("welcome");
