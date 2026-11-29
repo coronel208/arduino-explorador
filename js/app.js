@@ -215,7 +215,7 @@ function drawStatic() {
       <text x="${cx}" y="${cy + 66}" font-size="15" fill="#22313F" text-anchor="middle" ${F}>${info.name}${c.type === "led" ? " " + (c.color || "rojo") : ""}</text>
       <rect x="${cx + 4}" y="${cy - 98}" width="96" height="44" rx="22" fill="${WIRE[i]}" stroke="#fff" stroke-width="3"/><text x="${cx + 52}" y="${cy - 67}" font-size="27" fill="#fff" text-anchor="middle" ${F}>pin ${c.pin}</text>`;
   });
-  if (!state.comps.length) s += `<text x="780" y="280" font-size="20" fill="#5f6b76" text-anchor="middle" ${F}>${state.mode === "free" || state.exp?.pick ? "Conecta componentes abajo ⬇" : ""}</text>`;
+  if (!state.comps.length) s += `<text x="790" y="250" font-size="30" fill="#5f6b76" text-anchor="middle" ${F}>${state.mode === "free" || state.exp?.pick ? `<tspan x="790">Conecta tus</tspan><tspan x="790" dy="38">componentes</tspan><tspan x="790" dy="38">abajo ⬇</tspan>` : ""}</text>`;
   $("#board").innerHTML = s + `<g id="dyn"></g>`;
   drawDyn();
 }
@@ -354,7 +354,7 @@ function beep(freq, ms) {
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator(), g = audio.createGain();
-    o.type = "square"; o.frequency.value = freq; g.gain.value = 0.05;
+    if (audio.state === "suspended") audio.resume(); o.type = "square"; o.frequency.value = freq; g.gain.value = 0.15;
     o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + ms / 1000);
   } catch {}
 }
@@ -461,7 +461,7 @@ function stop() {
 function setRunButtons() { $("#runBtn").disabled = state.running; $("#stopBtn").disabled = !state.running; }
 $("#runBtn").onclick = run;
 $("#stopBtn").onclick = () => { stop(); say("Programa detenido. Cambia lo que quieras y vuelve a empezar."); };
-$("#speed").oninput = e => state.speed = +e.target.value;
+$("#speed").oninput = e => { state.speed = +e.target.value; $("#speedVal").textContent = "x" + state.speed; };
 
 /* ---------- Comprobar ---------- */
 async function checkMission() {

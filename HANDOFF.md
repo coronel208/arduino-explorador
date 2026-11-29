@@ -19,3 +19,4 @@
 
 ## Pines libres en nivel 4 (rama claude/pines-libres)
 - Retos con `free: true`: el niño elige pines; `pinMap` empareja por tipo y orden, remapea botón/oscuridad de prueba y eventos. Pendiente: merge a main.
+- Rama claude/velocidad-sonido: indicador xN de velocidad, sonido mas fuerte con resume, texto "Conecta tus componentes" grande.

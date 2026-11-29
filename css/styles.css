@@ -255,3 +255,5 @@ body.top-hidden{--top:0px}body.top-hidden .topbar{display:none}
 .mcard .stars-need{display:grid;gap:10px;margin-top:10px}.mcard .need-box{border-radius:16px;padding:12px 14px}
 .mcard .need-box.g{background:#FFF6D6;border:2px solid #FFC93C}.mcard .need-box.b{background:#E6F0FF;border:2px solid #3B7DD8}
 .mcard .need-box ul{margin:6px 0 0 18px;padding:0}.mcard .need-box li{margin:3px 0;font-weight:700}
+
+#speedVal{font-size:15px;font-weight:800;min-width:42px;text-align:center;background:#EEEDFE;border-radius:999px;padding:2px 8px}
