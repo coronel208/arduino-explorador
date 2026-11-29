@@ -16,3 +16,6 @@
 - Duplicar con SHIFT copia todos los seleccionados como pila. Modales cierran menús de Blockly abiertos.
 - Comprobar reintenta con 5× tiempo si falla (esperas/notas largas). Servo: check «gira de un lado a otro» (antes chocaba con el extra).
 - Pendiente: versión móvil; decidir si algún nivel deja elegir pines libremente.
+
+## Pines libres en nivel 4 (rama claude/pines-libres)
+- Retos con `free: true`: el niño elige pines; `pinMap` empareja por tipo y orden, remapea botón/oscuridad de prueba y eventos. Pendiente: merge a main.

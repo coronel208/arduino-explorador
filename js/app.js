@@ -469,8 +469,16 @@ async function checkMission() {
   let r; try { r = buildRunner(); } catch (e) { return modal("🐞 Hay un error en el código", `<p class="big-p">${esc(e.message)}</p>`); }
   if (r.empty) return modal("🤔 Aún no hay programa", "<p class='big-p'>Escribe tu programa y luego comprueba.</p>");
   const ctx = { ws: x.mode === "blocks" ? ws : null, src: curSrc() };
-  const need = x.comps.filter(n => !state.comps.some(c => c.type === n.type && c.pin === n.pin));
-  const attempt = async test => { const env = testEnv(test); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; } return { env, res: [...(x.pick ? [[!need.length, "Conectaste los componentes correctos", "Te falta conectar: " + need.map(n => `${COMPONENTS[n.type].name} en pin ${n.pin}`).join(", ")]] : []), ...x.check(env.ev, ctx)] }; };
+  const map = x.free ? pinMap(x) : {}, inv = Object.fromEntries(Object.entries(map).map(([a, b]) => [b, a]));
+  const need = x.free ? x.comps.filter(n => !map[n.pin]) : x.comps.filter(n => !state.comps.some(c => c.type === n.type && c.pin === n.pin));
+  const rk = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [map[k] || k, v]));
+  const toKid = t => t.replace(/pin (A?\d+)/g, (m, p) => "pin " + (map[p] || p));
+  const attempt = async test => {
+    const env = testEnv({ ...test, btn: rk(test.btn), dark: rk(test.dark) }); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; }
+    env.ev.forEach(e => { if (e.pin && inv[e.pin]) e.pin = inv[e.pin]; });
+    const res = [...(x.pick ? [[!need.length, "Conectaste los componentes correctos", "Te falta conectar: " + need.map(n => `${COMPONENTS[n.type].name}${x.free ? "" : " en pin " + n.pin}`).join(", ")]] : []), ...x.check(env.ev, ctx)];
+    return { env, res: res.map(q => q.map(v => typeof v === "string" ? toKid(v) : v)) };
+  };
   let A;
   try {
     A = await attempt(x.test);
@@ -548,9 +556,20 @@ function renderLabbar() {
     $("#delInv").onclick = () => modal("🗑️ ¿Eliminar este invento?", "<p class='big-p'>Se borrará de tus inventos guardados.</p>", [["Eliminar", "stop", () => { store.set("inventos", store.get("inventos", []).filter(z => z.id !== state.invento.id)); openInvento(newInvento()); }]]);
   }
 }
+// Pines libres: cada componente pedido se empareja con uno del mismo tipo que conectó el niño (en orden de número de pin)
+function pinMap(x) {
+  const n = p => (p[0] === "A" ? 100 : 0) + parseInt(p.replace("A", "")), m = {};
+  [...new Set(x.comps.map(c => c.type))].forEach(t => {
+    const want = x.comps.filter(c => c.type === t).map(c => c.pin).sort((a, b) => n(a) - n(b));
+    const have = state.comps.filter(c => c.type === t).map(c => c.pin).sort((a, b) => n(a) - n(b));
+    want.forEach((p, i) => { if (have[i]) m[p] = have[i]; });
+  });
+  return m;
+}
 function goldList(x) {
   let l = []; try { l = x.check([], { ws, src: "" }).map(q => q[1]); } catch {}
-  return [...(x.pick ? ["Conectar: " + x.comps.map(n => `${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""} en pin ${n.pin}`).join(", ")] : []), ...l];
+  if (x.free) l = l.map(t => t.replace(/ (del|en el) pin A?\d+/g, "").replace(/ \(pin A?\d+\)/g, ""));
+  return [...(x.pick ? [(x.free ? "🔓 Conectar en los pines que TÚ elijas: " : "Conectar: ") + x.comps.map(n => `${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""}${x.free ? "" : " en pin " + n.pin}`).join(", ")] : []), ...l];
 }
 function missionCard(x, then) {
   if (!$("#tour").hidden) return;
@@ -561,7 +580,7 @@ function missionCard(x, then) {
 }
 function showSteps() {
   const x = state.exp;
-  modal(`${x.icon} ${x.title}`, `<p class="big-p"><b>Reto:</b> ${x.goal}</p>${x.pick ? `<p class="need">🔌 Necesitas conectar: ${x.comps.map(n => `<b>${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""} en pin ${n.pin}</b>`).join(", ")}</p>` : ""}
+  modal(`${x.icon} ${x.title}`, `<p class="big-p"><b>Reto:</b> ${x.goal}</p>${x.pick ? `<p class="need">🔌 Necesitas conectar${x.free ? " (🔓 en los pines que TÚ elijas)" : ""}: ${x.comps.map(n => `<b>${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""}${x.free ? "" : " en pin " + n.pin}</b>`).join(", ")}</p>` : ""}
     <ol>${x.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol><div class="challenge">💙 <b>Reto extra (estrella azul):</b> ${x.extraText}</div>`);
 }
 const newInvento = () => ({ id: "inv" + Date.now(), name: "Mi invento", comps: [], program: program(), code: "void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n", editor: "blocks" });
