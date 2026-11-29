@@ -1,9 +1,10 @@
-// Datos: pines, fotos reales, partes de la tarjeta, misiones (con comprobación) y tours
+// Datos: pines, fotos reales (solo para enseñar), retos por niveles, clases y tours
 const NOTES = { Do: 262, Re: 294, Mi: 330, Fa: 349, Sol: 392, La: 440, Si: 494, "Do agudo": 523 };
-const DIGITAL = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const DIGITAL = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"];
 const ANALOG = ["A0", "A1", "A2", "A3", "A4", "A5"];
+const ALL_PINS = [...DIGITAL, ...ANALOG];
 
-/* Fotos reales de Wikimedia Commons (licencias libres, con crédito) */
+/* Fotos reales de Wikimedia Commons (solo en «La tarjeta») */
 const W = "https://upload.wikimedia.org/wikipedia/commons/";
 const PHOTOS = {
   uno:    { src: W + "thumb/1/12/Arduino_uno_r3.jpg/960px-Arduino_uno_r3.jpg", author: "MakeMagazinDE", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Arduino_uno_r3.jpg" },
@@ -15,43 +16,46 @@ const PHOTOS = {
 };
 
 const COMPONENTS = {
-  led:    { name: "LED", icon: "💡", pins: "digital", photo: "led", info: "Una lucecita. Se enciende cuando el pin le manda energía." },
-  button: { name: "Botón", icon: "🔘", pins: "digital", photo: null, info: "Un interruptor. Cuando lo presionas, el Arduino lo sabe." },
-  buzzer: { name: "Zumbador", icon: "🔊", pins: "digital", photo: "buzzer", info: "Hace sonidos y notas musicales." },
-  servo:  { name: "Servo", icon: "🦾", pins: "digital", photo: "servo", info: "Un motorcito que gira hasta el ángulo exacto que le digas (0° a 180°)." },
-  ldr:    { name: "Sensor de luz", icon: "☀️", pins: "analog", photo: "ldr", info: "Siente cuánta luz hay. Va en los pines analógicos (A0–A5)." },
+  led:    { name: "LED", icon: "💡", pins: "digital", photo: "led", info: "Una lucecita. Se enciende cuando el pin le manda energía (HIGH)." },
+  button: { name: "Botón", icon: "🔘", pins: "digital", photo: null, info: "Un interruptor. Cuando lo presionas, el pin lee HIGH." },
+  buzzer: { name: "Zumbador", icon: "🔊", pins: "digital", photo: "buzzer", info: "Hace sonidos y notas musicales con tone()." },
+  servo:  { name: "Servo", icon: "🦾", pins: "digital", photo: "servo", info: "Un motorcito que gira al ángulo exacto que le digas (0° a 180°)." },
+  ldr:    { name: "Sensor de luz", icon: "☀️", pins: "analog", photo: "ldr", info: "Mide cuánta luz hay. Va en los pines analógicos A0 a A5." },
 };
-const LED_COLORS = { rojo: { c: "#FF3B3B", hue: 0 }, amarillo: { c: "#FFD21F", hue: 50 }, verde: { c: "#2ED158", hue: 110 }, azul: { c: "#3B8BFF", hue: 215 }, rosado: { c: "#FF6FCF", hue: 300 } };
+const LED_COLORS = { rojo: "#FF3B3B", amarillo: "#FFD21F", verde: "#2EE05F", azul: "#3B8BFF", rosado: "#FF5FD0", blanco: "#F4FBFF" };
 
-/* Partes de la tarjeta: posición en % sobre la foto PHOTOS.uno */
 const PARTS = [
   { id: "usb", x: 11, y: 27, icon: "🔌", name: "Puerto USB", text: "Por aquí conectas el Arduino al computador con un cable. Sirve para enviarle tu programa y también le da energía." },
   { id: "jack", x: 8, y: 87, icon: "🔋", name: "Conector de energía", text: "Aquí puedes conectar una batería o un cargador para que el Arduino funcione sin computador." },
   { id: "reset", x: 21, y: 8, icon: "🔴", name: "Botón de reinicio (RESET)", text: "Si lo presionas, el Arduino vuelve a empezar su programa desde el principio, como reiniciar un juego." },
-  { id: "digital", x: 64, y: 6, icon: "🔢", name: "Pines digitales (0 a 13)", text: "Son los agujeritos con números. Cada uno puede estar ENCENDIDO o APAGADO. Aquí conectamos LEDs, botones, zumbadores y servos." },
+  { id: "digital", x: 64, y: 6, icon: "🔢", name: "Pines digitales (0 a 13)", text: "Son los agujeritos con números. Cada uno puede estar ENCENDIDO (HIGH) o APAGADO (LOW). Aquí conectamos LEDs, botones, zumbadores y servos." },
   { id: "ledL", x: 44, y: 26, icon: "✨", name: "LED «L»", text: "Una lucecita que ya viene en la placa. Está conectada al pin 13: si enciendes el pin 13, ¡ella también se enciende!" },
   { id: "chip", x: 70, y: 66, icon: "🧠", name: "Microcontrolador (el cerebro)", text: "Este chip negro y largo es el cerebro. Guarda tu programa y lo ejecuta millones de veces por segundo." },
   { id: "crystal", x: 34, y: 49, icon: "⏱️", name: "Cristal (el reloj)", text: "Marca el ritmo del cerebro, como un metrónomo muy rápido: ¡16 millones de tics por segundo!" },
   { id: "power", x: 60, y: 93, icon: "⚡", name: "Pines de energía", text: "Dan energía a tus inventos: 5V y 3.3V son la energía, y GND es «tierra», el camino de regreso de la electricidad." },
-  { id: "analog", x: 86, y: 93, icon: "🎚️", name: "Pines analógicos (A0 a A5)", text: "Pueden medir cantidades, no solo encendido o apagado. Por ejemplo, cuánta luz hay con el sensor de luz." },
+  { id: "analog", x: 86, y: 93, icon: "🎚️", name: "Pines analógicos (A0 a A5)", text: "Pueden medir cantidades de 0 a 1023, no solo encendido o apagado. Por ejemplo, cuánta luz hay." },
 ];
 
-/* ---------- Constructores de programas (formato Blockly JSON) ---------- */
+/* ---------- Constructores de programas en bloques ---------- */
 const NUMS = n => ({ shadow: { type: "math_number", fields: { NUM: n } } });
 const BL = (type, inputs = {}, fields = {}, extra = {}) => ({ type, inputs, fields, ...extra });
 const chain = list => list.reduceRight((next, b) => next ? { ...b, next: { block: next } } : b, null);
 const stack = list => list.length ? { block: chain(list) } : undefined;
-const on = p => BL("led_on", { PIN: NUMS(p) });
-const off = p => BL("led_off", { PIN: NUMS(p) });
-const wait = s => BL("wait_sec", { SECS: typeof s === "object" ? { ...NUMS(1), block: s } : NUMS(s) });
-const tone = (n, p, s) => BL("play_tone", { PIN: NUMS(p), SECS: NUMS(s) }, { NOTE: n });
-const servo = (p, d) => BL("servo_move", { PIN: NUMS(p), DEG: NUMS(d) });
-const btn = p => BL("button_pressed", { PIN: NUMS(p) });
+const num = n => ({ type: "math_number", fields: { NUM: n } });
+const val = x => typeof x === "object" ? { ...NUMS(1), block: x } : NUMS(x);
+const on = p => BL("led_on", {}, { PIN: String(p) });
+const off = p => BL("led_off", {}, { PIN: String(p) });
+const wait = s => BL("wait_sec", { SECS: val(s) });
+const tone = (n, p, s) => BL("play_tone", { SECS: val(s) }, { NOTE: n, PIN: String(p) });
+const servo = (p, d) => BL("servo_move", { DEG: val(d) }, { PIN: String(p) });
+const btn = p => BL("button_pressed", {}, { PIN: String(p) });
 const dark = s => BL("is_dark", {}, { SENSOR: s });
+const light = s => BL("light_level", {}, { SENSOR: s });
+const print = x => BL("serial_print", { VALUE: { block: typeof x === "string" ? { type: "text", fields: { TEXT: x } } : x } });
 const ifElse = (cond, a, b) => ({ type: "controls_if", extraState: b ? { hasElse: true } : undefined, inputs: { IF0: { block: cond }, DO0: stack(a), ...(b ? { ELSE: stack(b) } : {}) } });
-const repeat = (n, list) => ({ type: "controls_repeat_ext", inputs: { TIMES: typeof n === "object" ? { ...NUMS(3), block: n } : NUMS(n), DO: stack(list) } });
+const repeat = (n, list) => ({ type: "controls_repeat_ext", inputs: { TIMES: val(n), DO: stack(list) } });
 const vget = id => ({ type: "variables_get", fields: { VAR: { id } } });
-const vset = (id, n) => ({ type: "variables_set", fields: { VAR: { id } }, inputs: { VALUE: { block: { type: "math_number", fields: { NUM: n } } } } });
+const vset = (id, n) => ({ type: "variables_set", fields: { VAR: { id } }, inputs: { VALUE: { block: num(n) } } });
 const vchange = (id, n) => ({ type: "math_change", fields: { VAR: { id } }, inputs: { DELTA: NUMS(n) } });
 const lessThan = (a, n) => ({ type: "logic_compare", fields: { OP: "LT" }, inputs: { A: { block: a }, B: NUMS(n) } });
 function program(setup = [], loop = [], variables = []) {
@@ -61,214 +65,417 @@ function program(setup = [], loop = [], variables = []) {
   ] } };
 }
 
-/* ---------- Ayudas para comprobar (sobre el registro de la simulación) ---------- */
+/* ---------- Ayudas para comprobar (registro de la simulación) ---------- */
 const T = {
   ons: (ev, p) => ev.filter(e => e.k === "pin" && e.pin == p && e.v === 1 && e.prev === 0).map(e => e.t),
   offs: (ev, p) => ev.filter(e => e.k === "pin" && e.pin == p && e.v === 0 && e.prev === 1).map(e => e.t),
   at(ev, p, t) { let v = 0; for (const e of ev) { if (e.t > t) break; if (e.k === "pin" && e.pin == p) v = e.v; } return v; },
-  onDur(ev, p) { const a = T.ons(ev, p), b = T.offs(ev, p); return a.map((t, i) => (b.find(x => x >= t) ?? t) - t).filter((d, i) => b.some(x => x >= a[i])); },
+  onDur(ev, p) { const a = T.ons(ev, p), b = T.offs(ev, p); return a.map(t => { const n = b.find(x => x >= t); return n === undefined ? null : n - t; }).filter(d => d !== null); },
   offDur(ev, p) { const a = T.offs(ev, p), b = T.ons(ev, p); return a.map(t => { const n = b.find(x => x > t); return n === undefined ? null : n - t; }).filter(d => d !== null); },
-  order(ev, pins) { return ev.filter(e => e.k === "pin" && e.v === 1 && e.prev === 0 && pins.includes(Number(e.pin))).map(e => Number(e.pin)); },
-  contains(seq, sub) { return seq.join(",").includes(sub.join(",")); },
-  maxOn(ev, pins) { const st = {}; let m = 0; for (const e of ev) if (e.k === "pin" && pins.includes(Number(e.pin))) { st[e.pin] = e.v; m = Math.max(m, Object.values(st).filter(Boolean).length); } return m; },
+  order(ev, pins) { return ev.filter(e => e.k === "pin" && e.v === 1 && e.prev === 0 && pins.includes(String(e.pin))).map(e => String(e.pin)); },
+  contains(seq, sub) { return ("," + seq.join(",") + ",").includes("," + sub.join(",") + ","); },
+  maxOn(ev, pins) { const st = {}; let m = 0; for (const e of ev) if (e.k === "pin" && pins.includes(String(e.pin))) { st[e.pin] = e.v; m = Math.max(m, Object.values(st).filter(Boolean).length); } return m; },
   tones: (ev, p) => ev.filter(e => e.k === "tone" && e.pin == p),
   servos: (ev, p) => ev.filter(e => e.k === "servo" && e.pin == p),
-  usesVar: ws => ws.getAllBlocks(false).some(b => b.type === "variables_get"),
-  varIn: (ws, type) => ws.getAllBlocks(false).some(b => b.type === "variables_get" && b.getSurroundParent()?.type === type),
-  setInSetup: ws => ws.getAllBlocks(false).some(b => b.type === "variables_set" && b.getRootBlock().type === "arduino_setup"),
+  prints: ev => ev.filter(e => e.k === "print"),
+  printed: (ev, re) => ev.some(e => e.k === "print" && re.test(e.text)),
+  modes: (ev, p) => ev.some(e => e.k === "mode" && e.pin == p),
+  has: (c, type) => !!c.ws && c.ws.getAllBlocks(false).some(b => b.type === type),
+  usesVar: c => T.has(c, "variables_get"),
+  varIn: (c, type) => !!c.ws && c.ws.getAllBlocks(false).some(b => b.type === "variables_get" && b.getSurroundParent()?.type === type),
+  setInSetup: c => !!c.ws && c.ws.getAllBlocks(false).some(b => b.type === "variables_set" && b.getRootBlock().type === "arduino_setup"),
+  code: (c, re) => re.test(c.src || ""),
+  near: (a, b) => Math.abs(a - b) < 8,
 };
+const blinkCheck = (ev, p) => [
+  [T.ons(ev, p).length > 0, `El LED del pin ${p} se enciende`, `Enciende el pin ${p}.`],
+  [T.offs(ev, p).length > 0, `El LED del pin ${p} se apaga`, `Falta apagar el pin ${p}.`],
+  [T.onDur(ev, p).some(d => d >= 0.1) && T.offDur(ev, p).some(d => d >= 0.1), "Hay esperas para que se vea el parpadeo", "Pon una espera después de encender y otra después de apagar."],
+  [T.ons(ev, p).length >= 3, "Parpadea una y otra vez", "Debe estar en la parte que se repite siempre."],
+];
+const semCheck = ev => [
+  [["10", "11", "12"].every(p => T.ons(ev, p).length), "Se encienden las 3 luces (10, 11 y 12)", "Usa los pines 10 (verde), 11 (amarillo) y 12 (rojo)."],
+  [T.contains(T.order(ev, ["10", "11", "12"]).filter((p, i, a) => p !== a[i - 1]), ["10", "11", "12"]), "El orden es verde → amarillo → rojo", "Revisa el orden."],
+  [T.maxOn(ev, ["10", "11", "12"]) === 1, "Nunca hay dos luces encendidas a la vez", "Apaga cada luz antes de encender la siguiente."],
+  [T.ons(ev, "10").length >= 2, "El semáforo se repite", "Debe estar en la parte que se repite."],
+];
+const buttonCheck = ev => [
+  [T.at(ev, 13, 3.2) === 1, "Al presionar el botón, el LED se enciende", "Si el botón (pin 2) está presionado, enciende el pin 13."],
+  [T.at(ev, 13, 5) === 0, "Al soltarlo, el LED se apaga", "Agrega la parte «si no»: apaga el pin 13."],
+  [T.at(ev, 13, 6.6) === 1 && T.at(ev, 13, 8) === 0, "Funciona todas las veces", "La pregunta debe estar en la parte que se repite."],
+];
+
+/* ======================= LOS 20 RETOS ======================= */
+const LEVELS = [
+  { n: 1, name: "Luces y tiempo", icon: "💡", mode: "blocks", color: "#3FAE49", text: "Programa con bloques: enciende, apaga, espera y haz sonidos." },
+  { n: 2, name: "Ciclos, preguntas y sensores", icon: "🔁", mode: "blocks", color: "#8E6CEF", text: "Repeticiones, condicionales, sensores, variables y la consola." },
+  { n: 3, name: "Mi primer código", icon: "⌨️", mode: "code", color: "#3B7DD8", text: "Escribe código Arduino de verdad, paso a paso." },
+  { n: 4, name: "Código experto", icon: "🏆", mode: "code", color: "#E5559A", text: "Retos más difíciles en código. ¡Aquí ya vuelas solo!" },
+];
+const UNLOCK_PER_LEVEL = 4;
 
 const EXPERIMENTS = [
-  { id: "blink", title: "El LED que parpadea", icon: "💡", stars: 1,
-    goal: "Haz que el LED rojo se prenda y se apague una y otra vez, ¡como un faro!",
-    steps: ["Abre la categoría «Luces» y arrastra «encender LED pin 13» dentro de «Repetir siempre».", "Desde «Esperar», arrastra «esperar 1 segundos» debajo.", "Agrega «apagar LED pin 13» y otro «esperar».", "Presiona ▶ Ejecutar y luego ✅ Comprobar."],
-    challenge: "Haz que parpadee más rápido cambiando la espera a 0.2 segundos.",
-    comps: [{ type: "led", pin: 13, color: "rojo" }],
-    test: { time: 8 },
-    check: ev => [
-      [T.ons(ev, 13).length > 0, "El LED del pin 13 se enciende", "Usa el bloque «encender LED» con el pin 13."],
-      [T.offs(ev, 13).length > 0, "El LED del pin 13 se apaga", "Falta el bloque «apagar LED pin 13»."],
-      [T.onDur(ev, 13).some(d => d >= 0.1), "Hay una espera con el LED encendido", "Pon «esperar» justo después de encender, si no, ¡es tan rápido que no se ve!"],
-      [T.offDur(ev, 13).some(d => d >= 0.1), "Hay una espera con el LED apagado", "Pon otro «esperar» después de apagar."],
-      [T.ons(ev, 13).length >= 3, "El LED parpadea muchas veces", "Pon los bloques dentro de «Repetir siempre»."],
-    ],
+  /* ---------- NIVEL 1 · Bloques ---------- */
+  { id: "blink", level: 1, mode: "blocks", lesson: "intro", guided: true, title: "El LED que parpadea", icon: "💡",
+    goal: "Haz que el LED rojo del pin 13 se prenda y se apague una y otra vez, ¡como un faro!",
+    steps: ["Abre «Luces» y arrastra «encender LED pin 13» dentro de «Repetir siempre».", "Abre «Esperar» y pon «esperar 1 segundos» debajo.", "Agrega «apagar LED pin 13» y otro «esperar».", "Presiona ▶ Ejecutar y luego ✅ Comprobar."],
+    extraText: "Haz que parpadee súper rápido: esperas de 0.2 segundos o menos.",
+    comps: [{ type: "led", pin: "13", color: "rojo" }], test: { time: 8 },
+    check: ev => blinkCheck(ev, "13"),
+    extra: ev => T.onDur(ev, "13").length > 0 && T.onDur(ev, "13").every(d => d <= 0.25),
     solution: () => program([], [on(13), wait(1), off(13), wait(1)]) },
-  { id: "semaforo", title: "Semáforo", icon: "🚦", stars: 2,
-    goal: "Construye un semáforo de verdad: verde, amarillo y rojo, en orden.",
-    steps: ["Verde = pin 10, amarillo = pin 11, rojo = pin 12.", "Enciende el verde, espera 3 segundos y apágalo.", "Luego el amarillo (1 segundo) y al final el rojo (3 segundos).", "Todo dentro de «Repetir siempre»."],
-    challenge: "Haz que el amarillo parpadee 2 veces antes del rojo usando «repetir 2 veces».",
-    comps: [{ type: "led", pin: 12, color: "rojo" }, { type: "led", pin: 11, color: "amarillo" }, { type: "led", pin: 10, color: "verde" }],
-    test: { time: 20 },
-    check: ev => [
-      [T.ons(ev, 10).length > 0, "Se enciende la luz verde (pin 10)", "Enciende el pin 10."],
-      [T.ons(ev, 11).length > 0, "Se enciende la luz amarilla (pin 11)", "Enciende el pin 11."],
-      [T.ons(ev, 12).length > 0, "Se enciende la luz roja (pin 12)", "Enciende el pin 12."],
-      [T.contains(T.order(ev, [10, 11, 12]), [10, 11, 12]), "El orden es verde → amarillo → rojo", "Revisa el orden de tus bloques."],
-      [T.maxOn(ev, [10, 11, 12]) === 1, "Nunca hay dos luces encendidas a la vez", "Apaga cada luz antes de encender la siguiente."],
-      [T.ons(ev, 10).length >= 2, "El semáforo se repite", "Pon todo dentro de «Repetir siempre»."],
-    ],
+  { id: "semaforo", level: 1, mode: "blocks", guided: true, title: "Semáforo", icon: "🚦",
+    goal: "Construye un semáforo: verde (pin 10), amarillo (pin 11) y rojo (pin 12), en orden.",
+    steps: ["Enciende el verde (10), espera 3 segundos y apágalo.", "Luego el amarillo (11) 1 segundo.", "Al final el rojo (12) 3 segundos.", "Todo dentro de «Repetir siempre»."],
+    extraText: "Haz que el amarillo parpadee 2 veces antes del rojo.",
+    comps: [{ type: "led", pin: "12", color: "rojo" }, { type: "led", pin: "11", color: "amarillo" }, { type: "led", pin: "10", color: "verde" }], test: { time: 20 },
+    check: semCheck, extra: ev => T.ons(ev, "11").length >= 2 * T.ons(ev, "10").length - 1 && T.ons(ev, "11").length >= 3,
     solution: () => program([], [on(10), wait(3), off(10), on(11), wait(1), off(11), on(12), wait(3), off(12)]) },
-  { id: "boton", title: "El botón mágico", icon: "🔘", stars: 2,
-    goal: "Cuando presiones el botón, ¡el LED se enciende! Cuando lo sueltas, se apaga.",
-    steps: ["El botón está en el pin 2 y el LED en el 13.", "En «Control» toma «si … hacer … si no».", "En «Sensores» toma «botón pin 2 presionado» y encájalo en el «si».", "En «hacer» enciende el LED; en «si no» apágalo. Todo en «Repetir siempre»."],
-    challenge: "Agrega un sonido cuando el botón esté presionado.",
-    comps: [{ type: "button", pin: 2 }, { type: "led", pin: 13, color: "verde" }],
-    test: { time: 9, btn: { 2: [[2, 4], [6, 7]] } },
+  { id: "alarma", level: 1, mode: "blocks", lesson: "componentes", guided: true, pick: true, title: "Alarma de bomberos", icon: "🚨",
+    goal: "¡Ahora tú conectas los componentes! Pon un zumbador en el pin 8 y un LED rojo en el pin 12, y haz una alarma.",
+    steps: ["Abajo de la tarjeta elige «Zumbador», pin 8, y toca ➕ Conectar.", "Elige «LED», color rojo, pin 12, y conéctalo.", "Programa: enciende el LED, suena la nota La, apaga el LED, espera un poquito.", "Todo en «Repetir siempre»."],
+    extraText: "Usa dos notas distintas para que suene como sirena.",
+    comps: [{ type: "buzzer", pin: "8" }, { type: "led", pin: "12", color: "rojo" }], test: { time: 6 },
     check: ev => [
-      [T.at(ev, 13, 3.2) === 1, "Al presionar el botón, el LED se enciende", "Usa «si botón pin 2 presionado» → «encender LED pin 13»."],
-      [T.at(ev, 13, 5) === 0, "Al soltar el botón, el LED se apaga", "Agrega «si no» → «apagar LED pin 13»."],
-      [T.at(ev, 13, 6.6) === 1 && T.at(ev, 13, 8) === 0, "Funciona todas las veces", "El «si» debe estar dentro de «Repetir siempre»."],
-    ],
-    solution: () => program([], [ifElse(btn(2), [on(13)], [off(13)])]) },
-  { id: "alarma", title: "Alarma de bomberos", icon: "🚨", stars: 2,
-    goal: "Una luz roja y un sonido fuerte, ¡alerta!",
-    steps: ["Zumbador = pin 8, LED = pin 12.", "Enciende el LED y suena la nota La.", "Apaga el LED y espera un poquito.", "¡Repite siempre!"],
-    challenge: "Alterna dos notas distintas para que suene como sirena.",
-    comps: [{ type: "buzzer", pin: 8 }, { type: "led", pin: 12, color: "rojo" }],
-    test: { time: 6 },
-    check: ev => [
-      [T.ons(ev, 12).length > 0, "Se enciende la luz roja (pin 12)", "Enciende el pin 12."],
-      [T.offs(ev, 12).length > 0, "La luz se apaga y vuelve a encender", "Agrega «apagar LED pin 12»."],
-      [T.tones(ev, 8).length > 0, "Suena el zumbador del pin 8", "Usa «sonar … en pin 8»."],
-      [T.tones(ev, 8).length >= 2 && T.ons(ev, 12).length >= 2, "La alarma se repite", "Pon todo en «Repetir siempre»."],
-    ],
+      [T.ons(ev, "12").length > 0, "Se enciende la luz roja (pin 12)", "Enciende el pin 12."],
+      [T.tones(ev, "8").length > 0, "Suena el zumbador del pin 8", "Usa «sonar … en pin 8»."],
+      [T.tones(ev, "8").length >= 2 && T.ons(ev, "12").length >= 2, "La alarma se repite", "Pon todo en «Repetir siempre»."]],
+    extra: ev => new Set(T.tones(ev, "8").map(e => e.note)).size >= 2,
     solution: () => program([], [on(12), tone("La", 8, 0.3), off(12), wait(0.3)]) },
-  { id: "noche", title: "Luz nocturna", icon: "🌙", stars: 2,
-    goal: "Una lámpara inteligente que se prende sola cuando se hace de noche.",
-    steps: ["Sensor de luz = A0, LED = pin 9.", "Usa «si … hacer … si no» con «está oscuro en A0».", "Ejecuta y toca el sol 🌞 del sensor para que sea de noche."],
-    challenge: "Haz que también suene una nota cuando esté oscuro.",
-    comps: [{ type: "ldr", pin: "A0" }, { type: "led", pin: 9, color: "amarillo" }],
-    test: { time: 8, dark: { A0: [[3, 6]] } },
-    check: ev => [
-      [T.at(ev, 9, 4.5) === 1, "De noche, la lámpara se enciende", "Usa «si está oscuro en A0» → «encender LED pin 9»."],
-      [T.at(ev, 9, 2) === 0 && T.at(ev, 9, 7.5) === 0, "De día, la lámpara está apagada", "Agrega «si no» → «apagar LED pin 9»."],
-    ],
-    solution: () => program([], [ifElse(dark("A0"), [on(9)], [off(9)])]) },
-  { id: "carrera", title: "Carrera de luces", icon: "🏁", stars: 3,
-    goal: "Cuatro luces que corren una detrás de otra como en una pista.",
-    steps: ["Los LED están en los pines 7, 6, 5 y 4.", "Enciende uno, espera 0.2 s y apágalo.", "Sigue con el siguiente pin."],
-    challenge: "Haz que la carrera vaya y vuelva (7→4 y luego 4→7).",
-    comps: [{ type: "led", pin: 7, color: "rojo" }, { type: "led", pin: 6, color: "amarillo" }, { type: "led", pin: 5, color: "verde" }, { type: "led", pin: 4, color: "azul" }],
-    test: { time: 6 },
-    check: ev => [
-      [[7, 6, 5, 4].every(p => T.ons(ev, p).length), "Se encienden las 4 luces", "Usa los pines 7, 6, 5 y 4."],
-      [T.contains(T.order(ev, [4, 5, 6, 7]), [7, 6, 5, 4]), "Corren en orden 7 → 6 → 5 → 4", "Revisa el orden de los bloques."],
-      [T.maxOn(ev, [4, 5, 6, 7]) === 1, "Solo una luz encendida a la vez", "Apaga cada luz antes de la siguiente."],
-      [T.ons(ev, 7).length >= 2, "La carrera se repite", "Pon todo en «Repetir siempre»."],
-    ],
-    solution: () => program([], [7, 6, 5, 4].flatMap(p => [on(p), wait(0.2), off(p)])) },
-  { id: "melodia", title: "Mi primera melodía", icon: "🎹", stars: 2,
-    goal: "¡Convierte el Arduino en un piano! Toca Do, Re, Mi, Fa, Sol.",
-    steps: ["El zumbador está en el pin 8.", "Pon 5 bloques «sonar», uno por cada nota.", "Ponlos en «Al iniciar» para que suene una sola vez."],
-    challenge: "Inventa tu propia canción con 8 notas.",
-    comps: [{ type: "buzzer", pin: 8 }],
-    test: { time: 8 },
-    check: ev => { const n = T.tones(ev, 8).map(e => e.note); return [
-      [n.length > 0, "Suena el zumbador del pin 8", "Usa el bloque «sonar» con el pin 8."],
+  { id: "melodia", level: 1, mode: "blocks", lesson: "setup_loop", guided: true, pick: true, title: "Mi primera melodía", icon: "🎹",
+    goal: "Toca Do, Re, Mi, Fa, Sol UNA sola vez con un zumbador en el pin 8.",
+    steps: ["Conecta un zumbador en el pin 8.", "Pon 5 bloques «sonar», uno por cada nota.", "Ponlos en «Al iniciar» para que suene una sola vez."],
+    extraText: "Haz una canción de 8 notas o más.",
+    comps: [{ type: "buzzer", pin: "8" }], test: { time: 9 },
+    check: ev => { const n = T.tones(ev, "8").map(e => e.note); return [
+      [n.length > 0, "Suena el zumbador del pin 8", "Usa «sonar» con el pin 8."],
       [T.contains(n, ["Do", "Re", "Mi", "Fa", "Sol"]), "Las notas van Do, Re, Mi, Fa, Sol", "Revisa el orden de las notas."],
-      [n.filter(x => x === "Do").length === 1, "La melodía suena una sola vez", "Pon las notas en «Al iniciar», no en «Repetir siempre»."],
-    ]; },
+      [n.filter(x => x === "Do").length === 1, "Suena una sola vez", "Pon las notas en «Al iniciar», no en «Repetir siempre»."]]; },
+    extra: ev => T.tones(ev, "8").length >= 8,
     solution: () => program(["Do", "Re", "Mi", "Fa", "Sol"].map(n => tone(n, 8, 0.4)), []) },
-  { id: "servo", title: "El robot que saluda", icon: "👋", stars: 3,
-    goal: "Un servo es un motor que gira a un ángulo exacto. ¡Haz que salude!",
-    steps: ["El servo está en el pin 9.", "Muévelo a 0°, espera medio segundo.", "Muévelo a 180°, espera medio segundo."],
-    challenge: "Haz un saludo más pequeño entre 45° y 135°.",
-    comps: [{ type: "servo", pin: 9 }],
-    test: { time: 6 },
-    check: ev => { const s = T.servos(ev, 9), d = s.map(e => e.deg); return [
+  { id: "servo", level: 1, mode: "blocks", lesson: "servo", guided: false, pick: true, title: "El robot que saluda", icon: "👋",
+    goal: "Conecta un servo en el pin 9 y haz que salude: de 0° a 180° y de vuelta, sin parar. ¡Esta vez sin pasos, inténtalo solo!",
+    steps: ["Pista: mover servo a 0, esperar, mover a 180, esperar."],
+    extraText: "Haz un saludo pequeñito: entre 45° y 135°.",
+    comps: [{ type: "servo", pin: "9" }], test: { time: 6 },
+    check: ev => { const s = T.servos(ev, "9"), d = s.map(e => e.deg); return [
       [s.length > 0, "El servo del pin 9 se mueve", "Usa «mover servo pin 9»."],
-      [Math.min(...d) <= 10 && Math.max(...d) >= 170, "Gira de un lado (0°) al otro (180°)", "Usa 0 y 180 grados."],
-      [s.slice(1).every((e, i) => e.t - s[i].t >= 0.2), "Espera entre cada movimiento", "Pon «esperar» después de cada movimiento."],
-      [s.length >= 4, "Saluda una y otra vez", "Pon todo en «Repetir siempre»."],
-    ]; },
+      [Math.min(...d) <= 10 && Math.max(...d) >= 170, "Gira de 0° a 180°", "Usa 0 y 180 grados."],
+      [s.slice(1).every((e, i) => e.t - s[i].t >= 0.2), "Espera entre movimientos", "Pon «esperar» después de cada movimiento."],
+      [s.length >= 4, "Saluda una y otra vez", "Ponlo en «Repetir siempre»."]]; },
+    extra: ev => { const d = T.servos(ev, "9").map(e => e.deg); return d.length >= 4 && Math.min(...d) >= 40 && Math.max(...d) <= 140 && Math.max(...d) - Math.min(...d) >= 60; },
     solution: () => program([], [servo(9, 0), wait(0.5), servo(9, 180), wait(0.5)]) },
 
-  /* ---- Nivel 2: variables (se desbloquea con 4 misiones) ---- */
-  { id: "contador", level: 2, title: "Cuenta 5 parpadeos", icon: "📦", stars: 2,
-    goal: "Usa una VARIABLE llamada «veces» para que el LED parpadee exactamente 5 veces.",
-    steps: ["PRIMERO define la variable: en «Variables» toca «Crear variable…» y escribe veces.", "En «Al iniciar» pon «fijar veces a 5».", "Debajo pon «repetir … veces» (de «Control») y encaja la variable «veces» en el número.", "Dentro del repetir: encender, esperar 0.3, apagar, esperar 0.3."],
-    challenge: "Cambia la variable a 10. ¡Solo cambias un número y todo el programa cambia!",
-    comps: [{ type: "led", pin: 13, color: "azul" }],
-    test: { time: 15 },
-    check: (ev, ws) => [
-      [ws.getAllVariables().length > 0, "Definiste una variable", "En «Variables» toca «Crear variable…»."],
-      [T.setInSetup(ws), "Le diste un valor al iniciar", "Pon «fijar veces a 5» dentro de «Al iniciar»."],
-      [T.usesVar(ws), "Usas la variable en tu programa", "Encaja el bloque «veces» dentro del «repetir»."],
-      [T.ons(ev, 13).length === 5, "El LED parpadea exactamente 5 veces", `Parpadeó ${T.ons(ev, 13).length} veces. Usa «repetir veces» en «Al iniciar».`],
-    ],
+  /* ---------- NIVEL 2 · Bloques ---------- */
+  { id: "tres", level: 2, mode: "blocks", lesson: "ciclos", guided: true, pick: true, title: "Tres parpadeos", icon: "🔁",
+    goal: "Usa el ciclo «repetir 3 veces» para que el LED del pin 13 parpadee exactamente 3 veces y se quede quieto.",
+    steps: ["Conecta un LED en el pin 13.", "En «Control» toma «repetir 3 veces» y ponlo en «Al iniciar».", "Dentro: encender, esperar 0.5, apagar, esperar 0.5."],
+    extraText: "Después de los 3 parpadeos, haz sonar una nota (conecta un zumbador).",
+    comps: [{ type: "led", pin: "13" }], test: { time: 10 },
+    check: (ev, c) => [
+      [T.has(c, "controls_repeat_ext"), "Usas el ciclo «repetir»", "Busca «repetir … veces» en «Control»."],
+      [T.ons(ev, "13").length === 3, "Parpadea exactamente 3 veces", `Parpadeó ${T.ons(ev, "13").length} veces. Pon el ciclo en «Al iniciar».`],
+      [T.onDur(ev, "13").every(d => d >= 0.1), "Se ve cada parpadeo", "Agrega esperas dentro del ciclo."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= (T.ons(ev, "13")[2] ?? 99)),
+    solution: () => program([repeat(3, [on(13), wait(0.5), off(13), wait(0.5)])], []) },
+  { id: "boton", level: 2, mode: "blocks", lesson: "condicionales", guided: true, pick: true, title: "El botón mágico", icon: "🔘",
+    goal: "Si el botón (pin 2) está presionado, el LED (pin 13) se enciende; si no, se apaga.",
+    steps: ["Conecta un botón en el pin 2 y un LED en el pin 13.", "En «Control» toma «si … hacer … si no».", "En «Sensores» toma «botón pin 2 presionado» y encájalo en el «si».", "«hacer»: encender LED. «si no»: apagar LED. Todo en «Repetir siempre»."],
+    extraText: "Que además suene una nota mientras el botón esté presionado (zumbador en pin 8).",
+    comps: [{ type: "button", pin: "2" }, { type: "led", pin: "13" }], test: { time: 9, btn: { 2: [[2, 4], [6, 7]] } },
+    check: buttonCheck, extra: ev => ev.some(e => e.k === "tone" && e.t >= 2 && e.t < 4) && !ev.some(e => e.k === "tone" && e.t >= 4.6 && e.t < 5.8),
+    solution: () => program([], [ifElse(btn(2), [on(13)], [off(13)])]) },
+  { id: "noche", level: 2, mode: "blocks", lesson: "sensores", guided: true, pick: true, title: "Luz nocturna", icon: "🌙",
+    goal: "Una lámpara (LED en pin 9) que se prende sola cuando el sensor de luz (A0) detecta oscuridad.",
+    steps: ["Conecta un sensor de luz en A0 y un LED amarillo en el pin 9.", "Usa «si … si no» con «está oscuro en A0».", "Ejecuta y toca el sol 🌞 del sensor para hacer de noche."],
+    extraText: "Que también suene una alarma suave cuando esté oscuro.",
+    comps: [{ type: "ldr", pin: "A0" }, { type: "led", pin: "9" }], test: { time: 8, dark: { A0: [[3, 6]] } },
+    check: ev => [
+      [T.at(ev, "9", 4.5) === 1, "De noche, la lámpara se enciende", "Si está oscuro en A0 → enciende el pin 9."],
+      [T.at(ev, "9", 2) === 0 && T.at(ev, "9", 7.5) === 0, "De día, la lámpara está apagada", "En «si no» apaga el pin 9."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= 3 && e.t < 6),
+    solution: () => program([], [ifElse(dark("A0"), [on(9)], [off(9)])]) },
+  { id: "contador", level: 2, mode: "blocks", lesson: "variables", guided: true, pick: true, title: "Cuenta con una variable", icon: "📦",
+    goal: "Crea una VARIABLE llamada «veces», dale el valor 5 y úsala en el ciclo para que el LED (pin 13) parpadee 5 veces.",
+    steps: ["PRIMERO define la variable: «Variables» → «Crear variable…» → veces.", "En «Al iniciar» pon «fijar veces a 5».", "Debajo pon «repetir … veces» y encaja la variable «veces» en el número.", "Dentro: encender, esperar 0.3, apagar, esperar 0.3."],
+    extraText: "Cambia SOLO el valor de la variable para que parpadee 10 veces.",
+    comps: [{ type: "led", pin: "13" }], test: { time: 15 },
+    check: (ev, c) => [
+      [c.ws.getAllVariables().length > 0, "Definiste una variable", "En «Variables» toca «Crear variable…»."],
+      [T.setInSetup(c), "Le diste un valor al iniciar", "Pon «fijar veces a 5» en «Al iniciar»."],
+      [T.varIn(c, "controls_repeat_ext"), "Usas la variable en el ciclo", "Encaja «veces» en el «repetir»."],
+      [[5, 10].includes(T.ons(ev, "13").length), "El LED parpadea las veces de la variable", `Parpadeó ${T.ons(ev, "13").length} veces.`]],
+    extra: ev => T.ons(ev, "13").length === 10,
     solution: () => program([vset("v1", 5), repeat(vget("v1"), [on(13), wait(0.3), off(13), wait(0.3)])], [], [{ name: "veces", id: "v1" }]) },
-  { id: "semvar", level: 2, title: "Semáforo con variable", icon: "⏱️", stars: 3,
-    goal: "Guarda el tiempo del semáforo en una variable «tiempo» y úsala en todas las esperas.",
-    steps: ["Crea la variable tiempo y en «Al iniciar» fíjala en 2.", "Arma el semáforo: verde (10), amarillo (11), rojo (12).", "En cada «esperar» encaja la variable «tiempo» en vez del número."],
-    challenge: "Cambia tiempo a 1: ¡el semáforo entero va más rápido!",
-    comps: [{ type: "led", pin: 12, color: "rojo" }, { type: "led", pin: 11, color: "amarillo" }, { type: "led", pin: 10, color: "verde" }],
-    test: { time: 15 },
-    check: (ev, ws) => [
-      [ws.getAllVariables().length > 0 && T.setInSetup(ws), "Definiste la variable y le diste valor al iniciar", "Crea «tiempo» y ponle valor en «Al iniciar»."],
-      [T.varIn(ws, "wait_sec"), "Usas la variable dentro de «esperar»", "Encaja «tiempo» en los bloques «esperar»."],
-      [T.contains(T.order(ev, [10, 11, 12]), [10, 11, 12]), "El orden es verde → amarillo → rojo", "Revisa el orden."],
-      [T.maxOn(ev, [10, 11, 12]) === 1, "Nunca hay dos luces encendidas a la vez", "Apaga cada luz antes de la siguiente."],
-    ],
-    solution: () => program([vset("t", 2)], [on(10), wait(vget("t")), off(10), on(11), wait(vget("t")), off(11), on(12), wait(vget("t")), off(12)], [{ name: "tiempo", id: "t" }]) },
-  { id: "acelera", level: 2, title: "Luz que acelera", icon: "🚀", stars: 3,
-    goal: "Cada parpadeo es más rápido que el anterior. Cuando va muy rápido, ¡vuelve a empezar lento!",
-    steps: ["Crea la variable espera y en «Al iniciar» fíjala en 1.", "En «Repetir siempre»: encender 13, esperar «espera», apagar 13, esperar «espera».", "Luego «cambiar espera por -0.2».", "Agrega «si espera < 0.2 hacer: fijar espera a 1»."],
-    challenge: "Haz que acelere más despacio cambiando -0.2 por -0.1.",
-    comps: [{ type: "led", pin: 13, color: "rosado" }],
-    test: { time: 10 },
-    check: (ev, ws) => { const d = T.onDur(ev, 13); return [
-      [T.usesVar(ws) && T.setInSetup(ws), "Definiste la variable «espera» al iniciar", "Crea la variable y fíjala en «Al iniciar»."],
-      [ws.getAllBlocks(false).some(b => b.type === "math_change"), "Cambias la variable en cada vuelta", "Usa «cambiar espera por -0.2»."],
-      [d.length >= 3 && d[1] < d[0] && d[2] < d[1], "Cada parpadeo es más rápido", "Usa la variable en los «esperar»."],
-      [d.some((x, i) => i > 0 && x > d[i - 1] + 0.3), "Cuando va muy rápido, vuelve a empezar", "Agrega el «si espera < 0.2» que la regresa a 1."],
-    ]; },
-    solution: () => program([vset("e", 1)], [on(13), wait(vget("e")), off(13), wait(vget("e")), vchange("e", -0.2), ifElse(lessThan(vget("e"), 0.2), [vset("e", 1)])], [{ name: "espera", id: "e" }]) },
-];
-const UNLOCK_LEVEL2 = 4;
+  { id: "consola", level: 2, mode: "blocks", lesson: "consola", guided: false, pick: true, title: "Mensajes en la consola", icon: "🖥️",
+    goal: "Al iniciar escribe «Hola» en la consola. Luego, cada segundo, escribe el nivel de luz del sensor en A0. ¡Sin pasos: tú puedes!",
+    steps: ["Pista: «escribir en consola» está en la caja «Consola». El nivel de luz está en «Sensores»."],
+    extraText: "Cuando esté oscuro, escribe también «¡Está oscuro!».",
+    comps: [{ type: "ldr", pin: "A0" }], test: { time: 8, dark: { A0: [[3, 6]] } },
+    check: ev => [
+      [T.printed(ev, /hola/i), "Escribiste «Hola» en la consola", "Usa «escribir en consola» con el texto Hola en «Al iniciar»."],
+      [T.prints(ev).filter(e => /^\s*\d+(\.\d+)?\s*$/.test(e.text)).length >= 4, "Escribes el nivel de luz muchas veces", "En «Repetir siempre»: escribir «nivel de luz en A0» y esperar 1 segundo."],
+      [T.prints(ev).filter(e => /^\s*\d+/.test(e.text)).length <= 20, "Esperas entre cada mensaje", "Agrega «esperar 1 segundos» para no llenar la consola."]],
+    extra: ev => ev.some(e => e.k === "print" && /oscuro/i.test(e.text) && e.t >= 3 && e.t < 6.2) && !ev.some(e => e.k === "print" && /oscuro/i.test(e.text) && e.t < 2.9),
+    solution: () => program([print("Hola")], [print(light("A0")), wait(1)]) },
 
-/* ---------- Tours (pop-ups) ---------- */
+  /* ---------- NIVEL 3 · Código fácil ---------- */
+  { id: "c_blink", level: 3, mode: "code", lesson: "codigo", guided: true, title: "Blink en código", icon: "⌨️",
+    goal: "Escribe en código Arduino el LED que parpadea en el pin 13.",
+    steps: ["En setup(): pinMode(13, OUTPUT);", "En loop(): digitalWrite(13, HIGH); delay(1000);", "Luego: digitalWrite(13, LOW); delay(1000);", "¡No olvides el ; al final de cada línea!"],
+    extraText: "Hazlo parpadear rápido: delay(200).",
+    comps: [{ type: "led", pin: "13", color: "rojo" }], test: { time: 8 },
+    starter: "// Mi primer programa en código\nvoid setup() {\n  // aquí lo que se hace UNA vez\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  // aquí lo que se repite siempre\n  digitalWrite(13, HIGH);\n  \n}\n",
+    check: ev => [[T.modes(ev, "13"), "Configuraste el pin 13 con pinMode", "En setup() escribe pinMode(13, OUTPUT);"], ...blinkCheck(ev, "13")],
+    extra: ev => T.onDur(ev, "13").length > 0 && T.onDur(ev, "13").every(d => d <= 0.25),
+    solutionCode: "void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(1000);\n  digitalWrite(13, LOW);\n  delay(1000);\n}\n" },
+  { id: "c_semaforo", level: 3, mode: "code", guided: true, pick: true, title: "Semáforo en código", icon: "🚦",
+    goal: "Conecta 3 LEDs (verde 10, amarillo 11, rojo 12) y programa el semáforo en código.",
+    steps: ["Conecta los 3 LEDs.", "En setup() pon pinMode para los pines 10, 11 y 12.", "En loop(): enciende 10, delay(3000), apaga 10… y así con 11 y 12."],
+    extraText: "Haz que el amarillo parpadee 2 veces.",
+    comps: [{ type: "led", pin: "12", color: "rojo" }, { type: "led", pin: "11", color: "amarillo" }, { type: "led", pin: "10", color: "verde" }], test: { time: 20 },
+    starter: "void setup() {\n  pinMode(10, OUTPUT);\n  \n}\n\nvoid loop() {\n  \n}\n",
+    check: semCheck, extra: ev => T.ons(ev, "11").length >= 2 * T.ons(ev, "10").length - 1 && T.ons(ev, "11").length >= 3,
+    solutionCode: "void setup() {\n  pinMode(10, OUTPUT);\n  pinMode(11, OUTPUT);\n  pinMode(12, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(10, HIGH);\n  delay(3000);\n  digitalWrite(10, LOW);\n  digitalWrite(11, HIGH);\n  delay(1000);\n  digitalWrite(11, LOW);\n  digitalWrite(12, HIGH);\n  delay(3000);\n  digitalWrite(12, LOW);\n}\n" },
+  { id: "c_melodia", level: 3, mode: "code", lesson: "tone", guided: true, pick: true, title: "Melodía en código", icon: "🎶",
+    goal: "Con tone(), toca Do (262), Re (294), Mi (330), Fa (349) y Sol (392) una sola vez.",
+    steps: ["Conecta un zumbador en el pin 8.", "En setup(): tone(8, 262, 400); delay(500);", "Repite con 294, 330, 349 y 392."],
+    extraText: "Haz una canción de 8 notas o más.",
+    comps: [{ type: "buzzer", pin: "8" }], test: { time: 9 },
+    starter: "void setup() {\n  tone(8, 262, 400);  // Do\n  delay(500);\n  \n}\n\nvoid loop() {\n}\n",
+    check: ev => { const h = T.tones(ev, "8").map(e => e.hz); return [
+      [h.length > 0, "Suena el zumbador del pin 8", "Usa tone(8, frecuencia, duración);"],
+      [[262, 294, 330, 349, 392].every((f, i) => h.some((x, j) => T.near(x, f) && j >= i)) && T.contains(h.map(x => Math.round(x / 10)), [26, 29, 33, 35, 39]), "Las notas van Do, Re, Mi, Fa, Sol", "Frecuencias: 262, 294, 330, 349, 392."],
+      [h.filter(x => T.near(x, 262)).length === 1, "Suena una sola vez", "Escribe las notas en setup(), no en loop()."]]; },
+    extra: ev => T.tones(ev, "8").length >= 8,
+    solutionCode: "void setup() {\n  tone(8, 262, 400); delay(500);\n  tone(8, 294, 400); delay(500);\n  tone(8, 330, 400); delay(500);\n  tone(8, 349, 400); delay(500);\n  tone(8, 392, 400); delay(500);\n}\n\nvoid loop() {\n}\n" },
+  { id: "c_boton", level: 3, mode: "code", lesson: "if_codigo", guided: true, pick: true, title: "Botón con if", icon: "🔀",
+    goal: "Con if / else: si digitalRead(2) es HIGH, enciende el LED del pin 13; si no, apágalo.",
+    steps: ["Conecta un botón en el pin 2 y un LED en el pin 13.", "setup(): pinMode(2, INPUT); pinMode(13, OUTPUT);", "loop(): if (digitalRead(2) == HIGH) { … } else { … }"],
+    extraText: "Que suene el zumbador (pin 8) mientras presionas.",
+    comps: [{ type: "button", pin: "2" }, { type: "led", pin: "13" }], test: { time: 9, btn: { 2: [[2, 4], [6, 7]] } },
+    starter: "void setup() {\n  pinMode(2, INPUT);\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == HIGH) {\n    \n  } else {\n    \n  }\n}\n",
+    check: buttonCheck, extra: ev => ev.some(e => e.k === "tone" && e.t >= 2 && e.t < 4),
+    solutionCode: "void setup() {\n  pinMode(2, INPUT);\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == HIGH) {\n    digitalWrite(13, HIGH);\n  } else {\n    digitalWrite(13, LOW);\n  }\n}\n" },
+  { id: "c_cuenta", level: 3, mode: "code", lesson: "serial", guided: false, title: "Cuenta regresiva", icon: "🚀",
+    goal: "Usa una variable int y Serial.println para escribir en la consola 10, 9, 8 … 1 (uno por segundo) y después «¡Despegue!». Solo una vez.",
+    steps: ["Pista: int numero = 10; … Serial.println(numero); numero = numero - 1;", "Pista 2: usa if (numero > 0) en loop()."],
+    extraText: "Enciende el LED del pin 13 al despegar.",
+    comps: [{ type: "led", pin: "13" }], test: { time: 14 },
+    starter: "int numero = 10;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  \n}\n",
+    check: ev => { const p = T.prints(ev).map(e => e.text.trim()); const i = p.indexOf("10"); return [
+      [i >= 0, "Escribes el 10 en la consola", "Serial.println(numero);"],
+      [i >= 0 && T.contains(p.slice(i, i + 10), ["10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]), "Cuentas de 10 a 1", "Resta 1 a la variable cada vez: numero = numero - 1;"],
+      [p.some(t => /despegue/i.test(t)), "Escribes «¡Despegue!» al final", "Cuando numero llegue a 0, Serial.println(\"¡Despegue!\");"],
+      [p.filter(t => t === "10").length === 1 && p.filter(t => /despegue/i.test(t)).length === 1, "Solo una vez", "Usa if para que no se repita."]]; },
+    extra: ev => T.ons(ev, "13").length > 0 && T.ons(ev, "13")[0] >= (T.prints(ev).find(e => /despegue/i.test(e.text))?.t ?? 99) - 0.05,
+    solutionCode: "int numero = 10;\nbool listo = false;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (numero > 0) {\n    Serial.println(numero);\n    numero = numero - 1;\n    delay(1000);\n  } else if (!listo) {\n    Serial.println(\"¡Despegue!\");\n    listo = true;\n  }\n}\n" },
+
+  /* ---------- NIVEL 4 · Código experto ---------- */
+  { id: "c_carrera", level: 4, mode: "code", lesson: "for", guided: true, pick: true, title: "Carrera con for", icon: "🏁",
+    goal: "Conecta LEDs en los pines 7, 6, 5 y 4 y usa un ciclo for para que la luz corra del 7 al 4.",
+    steps: ["for (int pin = 7; pin >= 4; pin--) { … }", "Dentro: encender pin, delay(200), apagar pin.", "No olvides pinMode para los 4 pines (¡también con un for!)."],
+    extraText: "Ida y vuelta: 7→4 y después 5→7.",
+    comps: [{ type: "led", pin: "7", color: "rojo" }, { type: "led", pin: "6", color: "amarillo" }, { type: "led", pin: "5", color: "verde" }, { type: "led", pin: "4", color: "azul" }], test: { time: 8 },
+    starter: "void setup() {\n  for (int pin = 4; pin <= 7; pin++) {\n    pinMode(pin, OUTPUT);\n  }\n}\n\nvoid loop() {\n  \n}\n",
+    check: (ev, c) => [
+      [T.code(c, /for\s*\(/), "Usas un ciclo for", "Escribe for (int pin = 7; pin >= 4; pin--)"],
+      [T.contains(T.order(ev, ["4", "5", "6", "7"]), ["7", "6", "5", "4"]), "La luz corre 7 → 6 → 5 → 4", "Revisa el inicio, la condición y el pin-- del for."],
+      [T.maxOn(ev, ["4", "5", "6", "7"]) === 1, "Solo una luz encendida a la vez", "Apaga cada pin antes del siguiente."],
+      [T.ons(ev, "7").length >= 2, "La carrera se repite", "Ponlo en loop()."]],
+    extra: ev => T.contains(T.order(ev, ["4", "5", "6", "7"]), ["7", "6", "5", "4", "5", "6"]),
+    solutionCode: "void setup() {\n  for (int pin = 4; pin <= 7; pin++) {\n    pinMode(pin, OUTPUT);\n  }\n}\n\nvoid loop() {\n  for (int pin = 7; pin >= 4; pin--) {\n    digitalWrite(pin, HIGH);\n    delay(200);\n    digitalWrite(pin, LOW);\n  }\n}\n" },
+  { id: "c_noche", level: 4, mode: "code", lesson: "analog", guided: false, pick: true, title: "Lámpara con analogRead", icon: "🌗",
+    goal: "Lee el sensor de luz (A0) con analogRead, escribe el valor en la consola y enciende el LED del pin 9 cuando el valor sea menor que 400.",
+    steps: ["Pista: int luz = analogRead(A0);", "Pista: if (luz < 400) { … } else { … }"],
+    extraText: "Que el zumbador (pin 8) suene cuando esté oscuro.",
+    comps: [{ type: "ldr", pin: "A0" }, { type: "led", pin: "9", color: "amarillo" }], test: { time: 8, dark: { A0: [[3, 6]] } },
+    starter: "void setup() {\n  Serial.begin(9600);\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  \n}\n",
+    check: ev => [
+      [T.prints(ev).some(e => /^\s*\d+/.test(e.text)), "Escribes el valor del sensor en la consola", "Serial.println(luz);"],
+      [T.at(ev, "9", 4.5) === 1, "De noche, el LED se enciende", "if (luz < 400) → digitalWrite(9, HIGH);"],
+      [T.at(ev, "9", 2) === 0 && T.at(ev, "9", 7.5) === 0, "De día, el LED está apagado", "En el else apaga el pin 9."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= 3 && e.t < 6),
+    solutionCode: "void setup() {\n  Serial.begin(9600);\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  int luz = analogRead(A0);\n  Serial.println(luz);\n  if (luz < 400) {\n    digitalWrite(9, HIGH);\n  } else {\n    digitalWrite(9, LOW);\n  }\n  delay(500);\n}\n" },
+  { id: "c_barrido", level: 4, mode: "code", guided: false, pick: true, title: "Radar con servo", icon: "📡",
+    goal: "Conecta un servo en el pin 9 y haz un barrido como un radar: con un for, muévelo de 0° a 180° de 10 en 10.",
+    steps: ["Pista: #include <Servo.h> y Servo radar; arriba de todo.", "Pista: radar.attach(9); en setup().", "Pista: for (int g = 0; g <= 180; g += 10) { radar.write(g); delay(100); }"],
+    extraText: "Que vuelva de 180° a 0° también con un for.",
+    comps: [{ type: "servo", pin: "9" }], test: { time: 8 },
+    starter: "#include <Servo.h>\nServo radar;\n\nvoid setup() {\n  radar.attach(9);\n}\n\nvoid loop() {\n  \n}\n",
+    check: (ev, c) => { const d = T.servos(ev, "9").map(e => e.deg); return [
+      [T.code(c, /for\s*\(/), "Usas un ciclo for", "for (int g = 0; g <= 180; g += 10)"],
+      [d.length >= 10, "El servo se mueve muchas veces", "Llama radar.write(g) dentro del for."],
+      [d.slice(0, 19).every((x, i) => i === 0 || x > d[i - 1]) && Math.max(...d) >= 170, "Sube de 0° a 180° poco a poco", "Suma 10 en cada vuelta: g += 10."]]; },
+    extra: ev => { const d = T.servos(ev, "9").map(e => e.deg); const i = d.indexOf(Math.max(...d)); return d.slice(i + 1, i + 5).length >= 3 && d.slice(i + 1, i + 5).every((x, j, a) => j === 0 ? x < d[i] : x < a[j - 1]); },
+    solutionCode: "#include <Servo.h>\nServo radar;\n\nvoid setup() {\n  radar.attach(9);\n}\n\nvoid loop() {\n  for (int g = 0; g <= 180; g += 10) {\n    radar.write(g);\n    delay(100);\n  }\n}\n" },
+  { id: "c_alarma", level: 4, mode: "code", guided: false, pick: true, title: "Alarma con botón", icon: "🚨",
+    goal: "Al presionar el botón (pin 2), la alarma suena 3 veces: LED rojo (pin 12) + zumbador (pin 8) y escribe «¡ALARMA!» en la consola. Si no presionas, todo quieto.",
+    steps: ["Pista: if (digitalRead(2) == HIGH) { Serial.println(\"¡ALARMA!\"); for (…3 veces…) { … } }"],
+    extraText: "Cuenta cuántas alarmas van con una variable y escribe «Alarmas: 2».",
+    comps: [{ type: "button", pin: "2" }, { type: "led", pin: "12", color: "rojo" }, { type: "buzzer", pin: "8" }], test: { time: 12, btn: { 2: [[2, 2.6], [7, 7.6]] } },
+    starter: "void setup() {\n  Serial.begin(9600);\n  pinMode(2, INPUT);\n  pinMode(12, OUTPUT);\n}\n\nvoid loop() {\n  \n}\n",
+    check: ev => [
+      [T.ons(ev, "12").filter(t => t < 1.9).length === 0 && T.tones(ev, "8").filter(e => e.t < 1.9).length === 0, "Sin presionar, todo está quieto", "Pon la alarma dentro del if del botón."],
+      [T.ons(ev, "12").filter(t => t >= 2 && t < 7).length === 3, "La luz roja parpadea 3 veces", "Usa un for de 3 vueltas."],
+      [T.tones(ev, "8").filter(e => e.t >= 2 && e.t < 7).length >= 3, "El zumbador suena", "tone(8, 880, 200);"],
+      [T.printed(ev, /alarma/i), "Escribes «¡ALARMA!» en la consola", "Serial.println(\"¡ALARMA!\");"]],
+    extra: ev => T.printed(ev, /alarmas:?\s*2/i),
+    solutionCode: "void setup() {\n  Serial.begin(9600);\n  pinMode(2, INPUT);\n  pinMode(12, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == HIGH) {\n    Serial.println(\"¡ALARMA!\");\n    for (int i = 0; i < 3; i++) {\n      digitalWrite(12, HIGH);\n      tone(8, 880, 200);\n      delay(300);\n      digitalWrite(12, LOW);\n      delay(300);\n    }\n  }\n}\n" },
+  { id: "c_dado", level: 4, mode: "code", lesson: "random", guided: false, pick: true, title: "Dado electrónico", icon: "🎲",
+    goal: "Cada vez que presiones el botón (pin 2), lanza un dado con random(1, 7) y escribe en la consola «Salió: » y el número.",
+    steps: ["Pista: int dado = random(1, 7);", "Pista: Serial.print(\"Salió: \"); Serial.println(dado);", "Pista: espera un poco después de presionar para que no salgan muchos."],
+    extraText: "Si sale 6, enciende el LED del pin 13 y escribe «¡Ganaste!».",
+    comps: [{ type: "button", pin: "2" }], test: { time: 10, btn: { 2: [[1, 1.3], [3, 3.3], [5, 5.3], [7, 7.3]] } },
+    starter: "void setup() {\n  Serial.begin(9600);\n  pinMode(2, INPUT);\n}\n\nvoid loop() {\n  \n}\n",
+    check: (ev, c) => { const r = T.prints(ev).filter(e => /sali[oó]:?\s*[1-6]\b/i.test(e.text)); return [
+      [T.code(c, /random\s*\(/), "Usas random()", "int dado = random(1, 7);"],
+      [r.length >= 3 && r.length <= 8, "Lanzas el dado cada vez que presionas", r.length > 8 ? "¡Salen demasiados! Agrega un delay después de lanzar." : "Lanza dentro de if (digitalRead(2) == HIGH)."],
+      [r.every(e => /[1-6]\s*$/.test(e.text)), "Los números van del 1 al 6", "random(1, 7) da números del 1 al 6."]]; },
+    extra: (ev, c) => T.code(c, /==\s*6/) && T.code(c, /ganaste/i),
+    solutionCode: "void setup() {\n  Serial.begin(9600);\n  pinMode(2, INPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == HIGH) {\n    int dado = random(1, 7);\n    Serial.print(\"Salió: \");\n    Serial.println(dado);\n    delay(500);\n  }\n}\n" },
+];
+
+/* ======================= CLASES (pop-ups antes de cada tema) ======================= */
+const LESSONS = {
+  intro: { name: "Clase: ¿Qué es un programa?", steps: [
+    { art: "📜", title: "Un programa es una receta", text: "Un programa es una lista de órdenes que el Arduino hace en orden, una tras otra, como seguir una receta de cocina." },
+    { art: "🧩", title: "Las órdenes son bloques", text: "Cada bloque es una orden. «encender LED pin 13» le dice al Arduino que mande energía al pin 13.", block: ["💡 encender LED pin 13", "#3FAE49"], code: "digitalWrite(13, HIGH);" },
+    { art: "⏳", title: "¡El Arduino es rapidísimo!", text: "Si enciendes y apagas sin esperar, pasa tan rápido que no lo ves. Por eso usamos «esperar».", block: ["⏳ esperar 1 segundos", "#8E6CEF"], code: "delay(1000);  // 1000 milisegundos = 1 segundo" },
+    { art: "👀", title: "Mira su código", text: "Cada bloque tiene su equivalente en código Arduino de verdad. Toca «👀 Ver código» en el laboratorio para verlo mientras armas tus bloques." },
+  ] },
+  componentes: { name: "Clase: Conectar componentes", steps: [
+    { art: "🔌", title: "Ahora conectas tú", text: "Desde este reto, tú eliges qué componentes usar y en qué pin conectarlos. ¡Como un inventor de verdad!" },
+    { art: "🔢", title: "Pines digitales", text: "Los pines 2 a 13 son digitales: solo saben ENCENDIDO o APAGADO. Ahí van LEDs, botones, zumbadores y servos." },
+    { art: "🎚️", title: "Pines analógicos", text: "Los pines A0 a A5 son analógicos: pueden medir cantidades, como cuánta luz hay. Ahí va el sensor de luz." },
+    { art: "➕", title: "Cómo se conecta", text: "Debajo de la tarjeta: elige el componente, el pin y el color, y toca «➕ Conectar». Si te equivocas, quítalo con la ✖." },
+  ] },
+  setup_loop: { name: "Clase: Al iniciar y Repetir siempre", steps: [
+    { art: "⚡", title: "Al iniciar = setup()", text: "Lo que pongas en «Al iniciar» se hace UNA sola vez cuando el Arduino se enciende.", code: "void setup() {\n  // una sola vez\n}" },
+    { art: "🔁", title: "Repetir siempre = loop()", text: "Lo que pongas en «Repetir siempre» se repite sin parar, para siempre.", code: "void loop() {\n  // se repite siempre\n}" },
+    { art: "🎹", title: "¿Dónde va la melodía?", text: "Si quieres que una canción suene una sola vez, ¿dónde la pondrías? ¡Piénsalo antes de programar!" },
+  ] },
+  servo: { name: "Clase: El servo", steps: [
+    { art: "🦾", title: "Un motor con precisión", text: "El servo no gira sin parar: va al ángulo exacto que le pidas, entre 0° y 180°." },
+    { art: "📐", title: "Los ángulos", text: "0° es todo a un lado, 90° es el centro y 180° es todo al otro lado.", block: ["🦾 mover servo pin 9 a 90 grados", "#3B7DD8"], code: "miServo.write(90);" },
+    { art: "🪁", title: "¡Ahora te suelto!", text: "Este reto no tiene pasos, solo una pista. Usa lo que ya sabes. ¡Tú puedes!" },
+  ] },
+  ciclos: { name: "Clase: Los ciclos", steps: [
+    { art: "🔁", title: "Repetir sin copiar", text: "Un CICLO repite unas órdenes varias veces. En vez de copiar 10 veces los mismos bloques, usas «repetir 10 veces»." },
+    { art: "🧩", title: "El bloque «repetir»", text: "Lo que pongas DENTRO del ciclo se repite el número de veces que digas.", block: ["🔁 repetir 3 veces", "#00A3AD"], code: "for (int i = 0; i < 3; i++) {\n  // se repite 3 veces\n}" },
+    { art: "🤔", title: "Repetir vs Repetir siempre", text: "«Repetir siempre» nunca para. «repetir 3 veces» hace 3 vueltas y luego sigue con lo de abajo." },
+  ] },
+  condicionales: { name: "Clase: Los condicionales", steps: [
+    { art: "❓", title: "Hacer preguntas", text: "Un CONDICIONAL es una pregunta: «¿el botón está presionado?». Si la respuesta es SÍ, hace algo; si es NO, hace otra cosa." },
+    { art: "🔀", title: "Si … si no", text: "El bloque «si» tiene un hueco para la pregunta, una parte «hacer» (si es SÍ) y una parte «si no» (si es NO).", block: ["❓ si … hacer … si no", "#00A3AD"], code: "if (digitalRead(2) == HIGH) {\n  // SÍ\n} else {\n  // NO\n}" },
+    { art: "🔘", title: "El botón es una entrada", text: "El LED es una SALIDA (el Arduino manda). El botón es una ENTRADA (el Arduino escucha). ¡Ahora tu Arduino puede sentir!" },
+  ] },
+  sensores: { name: "Clase: Los sensores", steps: [
+    { art: "☀️", title: "Sentir el mundo", text: "Un SENSOR le cuenta al Arduino algo del mundo: cuánta luz hay, si hace calor, si algo se mueve…" },
+    { art: "🎚️", title: "Valores de 0 a 1023", text: "El sensor de luz se conecta a un pin analógico (A0). El Arduino lee un número: poquito = oscuro, mucho = claro.", code: "int luz = analogRead(A0);  // 0 a 1023" },
+    { art: "🌙", title: "¿Está oscuro?", text: "El bloque «está oscuro en A0» responde SÍ o NO. Úsalo dentro de un «si». Para probar, toca el sol del sensor." },
+  ] },
+  variables: { name: "Clase: Las variables", steps: [
+    { art: "📦", title: "Una cajita con nombre", text: "Una VARIABLE es una cajita con nombre donde el Arduino guarda un número para usarlo después." },
+    { art: "🏷️", title: "1. Primero se DEFINE", text: "Antes de usarla hay que crearla y ponerle nombre. En «Variables» → «Crear variable…».", code: "int veces;" },
+    { art: "⚡📦", title: "2. Luego se le da un valor", text: "En «Al iniciar» usa «fijar veces a 5». Desde el comienzo la cajita guarda el 5.", code: "veces = 5;" },
+    { art: "🔁", title: "3. Y después se usa", text: "Encaja «veces» donde iría un número. Si cambias la variable, ¡todo el programa cambia!", code: "for (int i = 0; i < veces; i++) { … }" },
+  ] },
+  consola: { name: "Clase: La consola", steps: [
+    { art: "🖥️", title: "El Arduino te habla", text: "La CONSOLA (Monitor Serie) es una pantallita donde el Arduino escribe mensajes para ti." },
+    { art: "✍️", title: "Escribir mensajes", text: "Con «escribir en consola» puedes mostrar textos o números, como el nivel de luz.", block: ["🖥️ escribir en consola", "#7A5C3E"], code: "Serial.begin(9600);  // en setup\nSerial.println(\"Hola\");" },
+    { art: "🔍", title: "Sirve para investigar", text: "Los programadores usan la consola para saber qué está pasando dentro del Arduino. ¡Ahora tú también!" },
+  ] },
+  codigo: { name: "Clase: ¡Bienvenido al código!", steps: [
+    { art: "⌨️", title: "Ya no más bloques", text: "Los programadores escriben el código con el teclado. ¡Todo lo que hiciste con bloques se puede escribir así!" },
+    { art: "🏗️", title: "La estructura", text: "Todo programa Arduino tiene dos partes: setup() y loop(). Lo de setup va entre { } una vez; lo de loop, siempre.", code: "void setup() {\n}\n\nvoid loop() {\n}" },
+    { art: "✏️", title: "Las órdenes", text: "Cada orden termina con punto y coma ;. Así el Arduino sabe dónde acaba.", code: "pinMode(13, OUTPUT);\ndigitalWrite(13, HIGH);\ndelay(1000);" },
+    { art: "🐞", title: "Si hay un error", text: "Si falta un ; o una llave }, el Arduino no entiende. Chispi te avisará. ¡Equivocarse es parte de programar!" },
+  ] },
+  tone: { name: "Clase: Sonidos con tone()", steps: [
+    { art: "🎵", title: "tone(pin, frecuencia, duración)", text: "La frecuencia dice qué tan aguda es la nota. Do = 262, Re = 294, Mi = 330, Fa = 349, Sol = 392.", code: "tone(8, 262, 400);  // Do por 400 ms\ndelay(500);" },
+    { art: "⏱️", title: "No olvides esperar", text: "tone() no espera a que termine la nota: usa delay() después para que no se mezclen." },
+  ] },
+  if_codigo: { name: "Clase: if en código", steps: [
+    { art: "🔀", title: "if y else", text: "El «si … si no» de los bloques se escribe if … else. La pregunta va entre paréntesis ( ).", code: "if (digitalRead(2) == HIGH) {\n  digitalWrite(13, HIGH);\n} else {\n  digitalWrite(13, LOW);\n}" },
+    { art: "⚖️", title: "== es comparar", text: "Un = guarda un valor. Dos == preguntan «¿es igual?». Otras preguntas: <, >, <=, >=, !=." },
+  ] },
+  serial: { name: "Clase: Variables y Serial", steps: [
+    { art: "📦", title: "Variables en código", text: "Se define con su tipo. int es para números enteros.", code: "int numero = 10;" },
+    { art: "➖", title: "Cambiar una variable", text: "Puedes cambiar su valor cuando quieras.", code: "numero = numero - 1;  // o también: numero--;" },
+    { art: "🖥️", title: "Serial", text: "Serial.begin(9600) en setup enciende la consola. Serial.println() escribe y salta de línea.", code: "Serial.begin(9600);\nSerial.println(numero);" },
+    { art: "🪁", title: "¡Te suelto!", text: "Este reto solo tiene pistas. Combina variables, if y Serial." },
+  ] },
+  for: { name: "Clase: El ciclo for", steps: [
+    { art: "🔁", title: "for tiene 3 partes", text: "inicio; condición; cambio. Mientras la condición sea verdad, repite.", code: "for (int pin = 7; pin >= 4; pin--) {\n  // pin vale 7, 6, 5, 4\n}" },
+    { art: "🧮", title: "++ y --", text: "pin++ suma 1. pin-- resta 1. g += 10 suma 10." },
+    { art: "💪", title: "Nivel experto", text: "Aquí los retos son más difíciles y casi sin ayuda. Usa la guía «📘 El código» si se te olvida algo." },
+  ] },
+  analog: { name: "Clase: analogRead", steps: [
+    { art: "🎚️", title: "Leer un número", text: "analogRead(A0) devuelve un número de 0 (nada de luz) a 1023 (mucha luz).", code: "int luz = analogRead(A0);" },
+    { art: "📏", title: "Umbral", text: "Para decidir si está oscuro, compara con un número límite (umbral), por ejemplo 400.", code: "if (luz < 400) { … }" },
+  ] },
+  random: { name: "Clase: Números al azar", steps: [
+    { art: "🎲", title: "random()", text: "random(1, 7) da un número al azar del 1 al 6 (¡el 7 no se incluye!).", code: "int dado = random(1, 7);" },
+    { art: "🖨️", title: "print y println", text: "Serial.print escribe sin saltar de línea; println salta al final.", code: "Serial.print(\"Salió: \");\nSerial.println(dado);" },
+  ] },
+};
+
+/* ======================= Guía «El código» ======================= */
+const CODE_GUIDE = [
+  { icon: "🏗️", title: "La estructura: setup() y loop()", text: "setup() se ejecuta una vez al encender. loop() se repite para siempre.", block: ["⚡ Al iniciar  /  🔁 Repetir siempre", "#22313F"], code: "void setup() {\n  // una vez\n}\n\nvoid loop() {\n  // siempre\n}" },
+  { icon: "✏️", title: "Punto y coma y llaves", text: "Cada orden termina en ;. Las llaves { } agrupan órdenes. Lo que va después de // es un comentario: el Arduino lo ignora.", code: "delay(500);  // esto es un comentario" },
+  { icon: "🔧", title: "pinMode", text: "Dice si un pin es SALIDA (OUTPUT, para LEDs) o ENTRADA (INPUT, para botones). Va en setup().", code: "pinMode(13, OUTPUT);\npinMode(2, INPUT);" },
+  { icon: "💡", title: "digitalWrite", text: "Enciende (HIGH) o apaga (LOW) un pin.", block: ["💡 encender LED pin 13", "#3FAE49"], code: "digitalWrite(13, HIGH);\ndigitalWrite(13, LOW);" },
+  { icon: "⏳", title: "delay", text: "Espera. Se mide en milisegundos: 1000 = 1 segundo.", block: ["⏳ esperar 1 segundos", "#8E6CEF"], code: "delay(1000);" },
+  { icon: "🔘", title: "digitalRead", text: "Lee un pin de entrada: HIGH si el botón está presionado, LOW si no.", block: ["🔘 botón pin 2 presionado", "#F29E26"], code: "digitalRead(2) == HIGH" },
+  { icon: "🎚️", title: "analogRead", text: "Lee un pin analógico y da un número de 0 a 1023.", block: ["☀️ nivel de luz en A0", "#F29E26"], code: "int luz = analogRead(A0);" },
+  { icon: "🔀", title: "if / else", text: "Hace algo solo si se cumple una condición.", block: ["❓ si … hacer … si no", "#00A3AD"], code: "if (luz < 400) {\n  digitalWrite(9, HIGH);\n} else {\n  digitalWrite(9, LOW);\n}" },
+  { icon: "🔁", title: "for", text: "Repite un número de veces.", block: ["🔁 repetir 3 veces", "#00A3AD"], code: "for (int i = 0; i < 3; i++) {\n  // 3 veces\n}" },
+  { icon: "📦", title: "Variables", text: "Guardan números. int = número entero, float = con decimales, bool = verdadero/falso.", block: ["📦 fijar veces a 5", "#FF6B57"], code: "int veces = 5;\nveces = veces + 1;" },
+  { icon: "🖥️", title: "Serial (la consola)", text: "Serial.begin(9600) en setup; luego Serial.println para escribir mensajes.", block: ["🖥️ escribir en consola", "#7A5C3E"], code: "Serial.begin(9600);\nSerial.println(\"Hola\");" },
+  { icon: "🎵", title: "tone", text: "Hace sonar un zumbador: tone(pin, frecuencia, duración).", block: ["🎵 sonar Do en pin 8", "#E5559A"], code: "tone(8, 262, 400);" },
+  { icon: "🦾", title: "Servo", text: "Se incluye la librería, se crea el servo, se conecta con attach y se mueve con write.", block: ["🦾 mover servo pin 9 a 90", "#3B7DD8"], code: "#include <Servo.h>\nServo s;\n// en setup: s.attach(9);\ns.write(90);" },
+  { icon: "🎲", title: "random", text: "Número al azar: random(min, max) da desde min hasta max − 1.", code: "int dado = random(1, 7);" },
+];
+
+/* ======================= Tours del camino del inventor ======================= */
 const TOURS = {
   welcome: { name: "Bienvenida", steps: [
     { art: "🤖", title: "¡Hola, soy Chispi!", text: "Bienvenido a Arduino Explorador, el laboratorio donde vas a construir inventos con luces, sonidos y motores." },
-    { photo: "uno3d", title: "Esta es la tarjeta Arduino UNO", text: "Es una tarjeta real que usan inventores de todo el mundo. Aquí aprenderás a darle órdenes con bloques de colores." },
-    { art: "🗺️", title: "Tu camino", text: "En el panel principal sigue los pasos en orden: 1) Conoce la tarjeta, 2) Cómo funciona el simulador, 3) Tu primer proyecto guiado. ¡Después ve a las misiones!" },
+    { photo: "uno3d", title: "Esta es la tarjeta Arduino UNO", text: "Es una tarjeta real que usan inventores de todo el mundo. Aquí aprenderás a darle órdenes, primero con bloques y luego con código." },
+    { art: "🗺️", title: "Tu camino", text: "Sigue los 3 pasos en orden: 1) Conoce la tarjeta, 2) Cómo funciona el simulador, 3) Tu primer proyecto. ¡Después se abre el laboratorio con 20 retos!" },
+    { art: "⭐💙", title: "Colecciona estrellas", text: "Cada reto que completes te da una ⭐ dorada. Si haces el reto extra, ganas una 💙 estrella azul. ¡Colecciónalas todas!" },
   ] },
-  sim: { name: "Cómo funciona el simulador", view: "lab", steps: [
-    { art: "🧪", title: "Así es el laboratorio", text: "Todo está en una sola pantalla: a la izquierda programas con bloques y a la derecha ves la tarjeta Arduino funcionando." },
-    { target: ".labbar .mission-pick", title: "Elige tu misión", text: "Aquí escoges la misión. Las que tienen ✅ ya las completaste. Las 🔒 se abren cuando avanzas." },
-    { target: "#stepsBtn", title: "Los pasos", text: "Si no sabes qué hacer, toca «Pasos» y verás las instrucciones de la misión." },
-    { target: ".blocklyToolboxDiv", title: "Las cajas de bloques", text: "Cada color es una caja. Toca una (Luces, Esperar, Sonido…) y se abrirán sus bloques." },
-    { target: "#blockly", title: "Tu zona de programación", text: "Arrastra los bloques hasta aquí y encájalos dentro de «Al iniciar» o «Repetir siempre». ¡Se pegan como piezas de rompecabezas! Para borrar uno, arrástralo a la caneca 🗑️." },
-    { target: "#board", title: "La tarjeta y sus componentes", text: "Aquí está la tarjeta Arduino de verdad. Los cables de colores muestran en qué pin está conectado cada componente." },
-    { target: "#runBtn", title: "Ejecutar", text: "Presiona ▶ Ejecutar para ver tu programa funcionar. El bloque que se está haciendo se ilumina." },
-    { target: "#stopBtn", title: "Parar", text: "Con ■ Parar detienes todo. Luego puedes cambiar tus bloques y volver a probar." },
-    { target: ".speed", title: "Velocidad", text: "Con la tortuga 🐢 y el conejo 🐇 cambias qué tan rápido va la simulación." },
-    { target: "#checkBtn", title: "Comprobar", text: "¡Muy importante! Toca ✅ Comprobar y Chispi revisará tu programa: te dice qué está bien y qué falta arreglar." },
-    { target: "#codeBtn", title: "Código de verdad", text: "Aquí ves tu programa escrito en el lenguaje real del Arduino. ¡Así escriben los programadores!" },
-    { target: ".mode-switch", title: "Mis inventos", text: "En «Mis inventos» eliges tus propios componentes y creas lo que imagines. Puedes guardarlos." },
+  sim: { name: "Cómo funciona el simulador", view: "lab", mission: "blink", steps: [
+    { art: "🧪", title: "Así es el laboratorio", text: "Todo está en una sola pantalla: a la izquierda programas con bloques y a la derecha ves la tarjeta funcionando." },
+    { target: ".mission-pick", title: "Elige tu reto", text: "Aquí escoges el reto. ⭐ = completado, 💙 = reto extra hecho, 🔒 = todavía bloqueado." },
+    { target: "#stepsBtn", title: "Los pasos", text: "Toca «Pasos» para ver las instrucciones. En algunos retos solo habrá pistas: ¡ahí te toca solito!" },
+    { target: ".blocklyToolboxDiv", title: "Las cajas de bloques", text: "Cada color es una caja. Tócala y salen sus bloques." },
+    { target: "#blockly", title: "Tu zona de programación", text: "Arrastra los bloques aquí y encájalos dentro de «Al iniciar» o «Repetir siempre». Para borrar, arrástralos a la caneca 🗑️." },
+    { target: "#blockly", title: "Seleccionar varios", text: "Mantén SHIFT y toca varios bloques para seleccionarlos. Luego usa 📄 Duplicar o 🗑️ Eliminar de una vez." },
+    { target: "#codeToggle", title: "Ver el código", text: "Toca «👀 Ver código» para ver tus bloques escritos en código Arduino de verdad, mientras programas." },
+    { target: "#board", title: "La tarjeta y sus componentes", text: "Los cables de colores muestran en qué pin está conectado cada componente. Los LEDs brillan con su color." },
+    { target: "#runBtn", title: "Empezar", text: "▶ Empezar ejecuta tu programa. El bloque que se está haciendo se ilumina." },
+    { target: "#stopBtn", title: "Parar", text: "■ Parar solo se puede usar cuando el programa está funcionando." },
+    { target: "#checkBtn", title: "Comprobar", text: "¡Muy importante! ✅ Comprobar revisa tu programa: te dice qué está bien, qué falta, y si ganaste la estrella azul del reto extra." },
   ] },
   project: { name: "Tu primer proyecto guiado", view: "lab", mission: "blink", fresh: true, steps: [
-    { art: "💡", title: "¡Vamos a crear tu primer proyecto!", text: "Haremos que un LED parpadee como un faro. Yo te guío y tú haces cada paso. El botón «Siguiente» se activa cuando lo logres." },
-    { target: "#board", title: "Mira el LED", text: "Este LED rojo está conectado al pin 13 de la tarjeta. Sigue el cable de color y lo verás." },
-    { target: ".code-area", title: "Paso 1: abre «Luces»", text: "Toca la caja verde «Luces» y arrastra «encender LED pin 13» adentro de «Repetir siempre».", wait: "hasOn" },
-    { target: ".code-area", title: "Paso 2: espera", text: "Abre «Esperar» y arrastra «esperar 1 segundos» justo debajo del bloque de encender.", wait: "hasWait1" },
-    { target: ".code-area", title: "Paso 3: apaga", text: "Vuelve a «Luces» y arrastra «apagar LED pin 13» debajo de la espera.", wait: "hasOff" },
-    { target: ".code-area", title: "Paso 4: otra espera", text: "Pon otro «esperar 1 segundos» al final. ¡Así el LED se queda apagado un momento!", wait: "blinkDone" },
-    { target: "#runBtn", title: "Paso 5: ¡Ejecuta!", text: "Presiona ▶ Ejecutar.", wait: "running" },
-    { target: "#board", title: "¡Mira cómo parpadea!", text: "¡Tu LED parpadea! Fíjate que la lucecita «L» de la tarjeta también parpadea, porque está unida al pin 13." },
+    { art: "💡", title: "¡Vamos a crear tu primer proyecto!", text: "Haremos que un LED parpadee como un faro. Yo te guío y tú haces cada paso. «Siguiente» se activa cuando lo logres." },
+    { target: "#board", title: "Mira el LED", text: "Este LED rojo está conectado al pin 13. Sigue el cable de color y lo verás." },
+    { target: ".code-area", title: "Paso 1: abre «Luces»", text: "Toca la caja «Luces» y arrastra «encender LED pin 13» adentro de «Repetir siempre».", wait: "hasOn" },
+    { target: ".code-area", title: "Paso 2: espera", text: "Abre «Esperar» y arrastra «esperar 1 segundos» justo debajo.", wait: "hasWait1" },
+    { target: ".code-area", title: "Paso 3: apaga", text: "En «Luces» arrastra «apagar LED pin 13» debajo de la espera.", wait: "hasOff" },
+    { target: ".code-area", title: "Paso 4: otra espera", text: "Pon otro «esperar 1 segundos» al final.", wait: "blinkDone" },
+    { target: "#runBtn", title: "Paso 5: ¡Empieza!", text: "Presiona ▶ Empezar.", wait: "running" },
+    { target: "#board", title: "¡Mira cómo parpadea!", text: "¡Tu LED parpadea! La lucecita «L» de la tarjeta también, porque está unida al pin 13." },
     { target: "#checkBtn", title: "Paso 6: Comprueba", text: "Toca ✅ Comprobar para que Chispi revise tu trabajo.", wait: "checkedOk" },
-    { art: "🏆", title: "¡Eres un inventor!", text: "Completaste tu primer proyecto. Ahora puedes cambiar los números de «esperar» y seguir con las demás misiones." },
+    { art: "🏆", title: "¡Eres un inventor!", text: "Completaste tu primer proyecto y ganaste tu primera ⭐. Ahora el laboratorio está abierto con 20 retos." },
   ] },
   board: { name: "Conoce la tarjeta Arduino", view: "arduino", steps: [
-    { photo: "uno", title: "La tarjeta Arduino UNO", text: "Vamos a conocer sus partes, una por una. ¡Mira bien la foto!" },
+    { photo: "uno", title: "La tarjeta Arduino UNO", text: "Vamos a conocer sus partes una por una con una foto real." },
     ...PARTS.map(p => ({ target: `.hotspot[data-part="${p.id}"]`, title: `${p.icon} ${p.name}`, text: p.text })),
-    { target: ".comp-gallery", title: "Los componentes", text: "Estos son los componentes reales que conectaremos a la tarjeta en el simulador: LED, botón, zumbador, servo y sensor de luz." },
+    { target: ".comp-gallery", title: "Los componentes", text: "Estos son componentes reales. En el simulador los verás dibujados, ¡y los podrás conectar tú!" },
     { art: "🎉", title: "¡Ya conoces la tarjeta!", text: "Ahora sigue con el paso 2: «Cómo funciona el simulador»." },
-  ] },
-  variables: { name: "Las variables", steps: [
-    { art: "📦", title: "Nivel 2: ¡las variables!", text: "Una variable es como una cajita con nombre donde el Arduino guarda un número para usarlo después." },
-    { art: "🏷️", title: "Primero se DEFINE", text: "Antes de usar una variable hay que crearla y ponerle nombre, por ejemplo «veces». Se hace en la caja «Variables» → «Crear variable…»." },
-    { art: "⚡📦", title: "Luego se le da un valor", text: "En «Al iniciar» usa «fijar veces a 5». Así, desde el comienzo, la cajita guarda el número 5." },
-    { art: "🔁", title: "Y después se usa", text: "Ahora puedes encajar «veces» donde iría un número: en un «repetir», en un «esperar»… Si cambias la variable, ¡todo el programa cambia!" },
   ] },
 };

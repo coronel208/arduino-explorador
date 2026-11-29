@@ -14,6 +14,7 @@
   <nav class="nav">
     <button data-go="home">🏠 Inicio</button>
     <button data-go="arduino">🔌 La tarjeta</button>
+    <button data-go="guide">📘 El código</button>
     <button data-go="lab">🧪 Laboratorio</button>
     <button class="help" id="helpBtn" title="Cómo funciona el simulador">?</button>
   </nav>
@@ -27,6 +28,7 @@
       <h1>¡Aprende a programar una tarjeta <span>Arduino</span> de verdad!</h1>
       <p>Enciende luces, haz música y mueve motores usando bloques de colores. Sigue los pasos en orden y conviértete en inventor.</p>
       <div class="progress"><div class="bar"><i id="homeBar"></i></div><span id="homeProg"></span></div>
+      <div class="star-shelf" id="starShelf"></div>
     </div>
     <figure class="hero-photo"><img id="heroImg" alt="Tarjeta Arduino UNO real"></figure>
   </div>
@@ -45,6 +47,13 @@
   <div class="comp-gallery" id="compGallery"></div>
 </section>
 
+<!-- ============ GUÍA DEL CÓDIGO ============ -->
+<section class="view" id="view-guide" hidden>
+  <div class="ard-head"><h1>📘 Así funciona el código Arduino</h1></div>
+  <p class="guide-intro">Cada bloque que usas tiene su equivalente en código. A la izquierda ves el bloque y a la derecha cómo lo escriben los programadores.</p>
+  <div class="guide" id="guideList"></div>
+</section>
+
 <!-- ============ LABORATORIO ============ -->
 <section class="view" id="view-lab" hidden>
   <div class="labbar">
@@ -53,16 +62,29 @@
     <div class="labbar-actions" id="labActions"></div>
   </div>
   <div class="labgrid">
-    <div class="code-area"><div id="blockly"></div></div>
+    <div class="code-area" id="codeArea">
+      <div class="editor-bar">
+        <span class="editor-title" id="editorTitle">🧩 Bloques</span>
+        <span class="multi-bar" id="multiBar" hidden><b id="multiCount"></b><button class="btn ghost sm" id="dupSel">📄 Duplicar</button><button class="btn stop sm" id="delSel">🗑️ Eliminar</button><button class="btn ghost sm" id="clrSel">✖</button></span>
+        <span class="editor-tip" id="editorTip">SHIFT + clic para seleccionar varios</span>
+        <span class="free-switch" id="freeSwitch" hidden><button data-fm="blocks" class="on">🧩 Bloques</button><button data-fm="code">⌨️ Código</button></span>
+        <button class="btn ghost sm" id="codeToggle">👀 Ver código</button>
+      </div>
+      <div class="editor-body">
+        <div id="blockly"></div>
+        <div id="cmWrap" hidden></div>
+        <aside class="live-code" id="liveCode" hidden><div class="live-head">💻 Código Arduino <small>se escribe solo mientras armas</small></div><pre class="code" id="liveCodePre"></pre></aside>
+      </div>
+    </div>
     <div class="stage">
       <div class="controls">
-        <button class="btn go" id="runBtn">▶ Ejecutar</button>
-        <button class="btn stop" id="stopBtn">■ Parar</button>
+        <button class="btn go" id="runBtn">▶ Empezar</button>
+        <button class="btn stop" id="stopBtn" disabled>■ Parar</button>
         <label class="speed" title="Velocidad">🐢<input type="range" id="speed" min="0.25" max="3" step="0.25" value="1">🐇</label>
-        <button class="btn ghost" id="codeBtn">&lt;/&gt;</button>
       </div>
-      <div class="board-wrap"><svg id="board" viewBox="0 0 1440 810" aria-label="Tarjeta Arduino UNO y componentes"></svg></div>
+      <div class="board-wrap"><svg id="board" viewBox="0 0 1000 560" aria-label="Tarjeta Arduino UNO y componentes"></svg></div>
       <div class="free-tools" id="freeTools"></div>
+      <div class="console" id="console"><div class="console-head">🖥️ Consola (Monitor Serie) <button id="clearConsole" title="Limpiar">🧹</button></div><pre id="consoleOut"></pre></div>
       <div class="chispi"><div class="bot">🤖</div><p id="chispiMsg">¡Hola! Soy Chispi.</p></div>
     </div>
   </div>
@@ -87,6 +109,11 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
