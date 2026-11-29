@@ -97,9 +97,15 @@ $("#boardTourBtn").onclick = () => startTour("board");
 
 /* ======================= Guía del código ======================= */
 function renderGuide() {
+  const done = toursDone();
+  const items = [...STEPS.map(k => [k, TOURS[k].name, ["🔌", "🕹️", "🚀"][STEPS.indexOf(k)]]), ...Object.entries(LESSONS).map(([k, l]) => ["lesson:" + k, l.name.replace("Clase: ", ""), l.steps[0].art])];
+  $("#replayList").innerHTML = items.map(([k, name, ic]) => done.includes(k)
+    ? `<button class="replay-item" data-replay="${k}"><span>${ic}</span>${esc(name)}<small>▶ Repetir</small></button>`
+    : `<button class="replay-item locked" disabled><span>🔒</span>${esc(name)}<small>Aún no la ves</small></button>`).join("");
   $("#guideList").innerHTML = CODE_GUIDE.map(g => `<article class="guide-card"><h3>${g.icon} ${g.title}</h3><p>${g.text}</p>
     <div class="equiv">${g.block ? `<div class="fake-block" style="background:${g.block[1]}">${esc(g.block[0])}</div><span class="eq">=</span>` : ""}<pre class="code">${hl(g.code)}</pre></div></article>`).join("");
 }
+$("#replayList").addEventListener("click", e => { const k = e.target.closest("[data-replay]")?.dataset.replay; if (k) startTour(k); });
 function hl(code) {
   const e = code.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   return e.replace(/(\/\/.*$)|("(?:[^"\\]|\\.)*")|\b(void|int|float|bool|if|else|for|while|return|true|false|HIGH|LOW|OUTPUT|INPUT|#include|Servo)\b|\b(pinMode|digitalWrite|digitalRead|analogRead|delay|tone|noTone|Serial|println|print|begin|random|write|attach|setup|loop)\b|\b(\d+(?:\.\d+)?)\b/gm,
@@ -590,7 +596,7 @@ const tourDef = k => k.startsWith("lesson:") ? LESSONS[k.slice(7)] : TOURS[k];
 function startTour(key) {
   const t = tourDef(key); if (!t) return; stop();
   if (t.view) go(t.view, true);
-  if (t.view === "lab" && t.mission) openMission(t.mission, t.fresh);
+  if (t.view === "lab" && t.mission) openMission(t.mission, t.fresh && !toursDone().includes(key));
   if (key === "project") state.lastCheckOk = null;
   Object.assign(tour, { key, i: 0, seen: new Set() });
   document.body.classList.add("touring"); $("#modal").hidden = true;
@@ -610,7 +616,11 @@ function renderTour() {
   if (el) { if (state.view !== "lab") el.scrollIntoView({ block: "center" }); if (s.target.startsWith(".hotspot")) renderArduino(el.dataset.part); }
   placeTour();
   const next = $("#tourNext"), label = last ? "¡Entendido! 🎉" : "Siguiente →";
-  if (s.wait) {
+  // La primera vez es obligatorio; si ya lo viste, puedes avanzar libre o cerrar.
+  const repeat = toursDone().includes(tour.key);
+  $("#tourClose").hidden = !repeat;
+  if (repeat) { next.disabled = false; next.textContent = label; tour.seen.add(tour.i); }
+  else if (s.wait) {
     const upd = () => { const ok = WAITS[s.wait](); next.disabled = !ok; next.textContent = ok ? "¡Bien hecho! Siguiente →" : "Hazlo para seguir…"; if (ok) tour.seen.add(tour.i); };
     upd(); tour.poll = setInterval(upd, 400);
   } else if (tour.seen.has(tour.i)) { next.disabled = false; next.textContent = label; }
@@ -650,6 +660,11 @@ $("#tourNext").onclick = () => {
   if (state.view === "home") renderHome();
 };
 $("#tourPrev").onclick = () => { if (tour.i > 0) { tour.i--; renderTour(); } };
+$("#tourClose").onclick = () => {
+  if (!toursDone().includes(tour.key)) return;
+  clearInterval(tour.poll); clearInterval(tour.timer); $("#tour").hidden = true; document.body.classList.remove("touring");
+  if (state.view === "home") renderHome();
+};
 document.addEventListener("keydown", e => { if (!$("#tour").hidden && e.key === "Escape") e.preventDefault(); });
 $("#helpBtn").onclick = () => startTour(toursDone().includes("board") ? "sim" : "board");
 

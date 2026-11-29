@@ -233,3 +233,10 @@ pre.code i{font-style:normal}.t-k{color:#FF8FB1}.t-f{color:#6FD3FF}.t-s{color:#F
 .nav .auth-btn{display:flex;align-items:center;gap:6px;background:#fff;color:var(--ink);padding:5px 12px 5px 5px}
 .auth-btn img{width:30px;height:30px;border-radius:50%}
 .g-logo{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#4285F4;font-size:18px;border:2px solid #e6e6e6}
+.view[hidden]{display:none!important}
+.replay{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:10px}
+.replay-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:18px;background:#fff;padding:12px 14px;box-shadow:var(--shadow);font-weight:800;font-size:15px;transition:transform .15s}
+.replay-item span{font-size:26px}.replay-item small{color:var(--teal);font-weight:800}
+.replay-item:not(.locked):hover{transform:translateY(-3px)}
+.replay-item.locked{opacity:.5;cursor:not-allowed}.replay-item.locked small{color:var(--muted)}
+#tourClose[hidden]{display:none}
