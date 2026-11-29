@@ -3,6 +3,10 @@ const NOTES = { Do: 262, Re: 294, Mi: 330, Fa: 349, Sol: 392, La: 440, Si: 494, 
 const DIGITAL = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"];
 const ANALOG = ["A0", "A1", "A2", "A3", "A4", "A5"];
 const ALL_PINS = [...DIGITAL, ...ANALOG];
+const PIN01_HTML = `<p class="big-p">Los pines <b>0 (RX)</b> y <b>1 (TX)</b> son los «pines de comunicación»: por ellos el Arduino <b>recibe</b> (RX) y <b>envía</b> (TX) mensajes al computador a través del cable USB.</p>
+  <p class="big-p">📥 Cuando subes tu programa, viaja por esos pines.<br>🖥️ Cuando usas la consola (Serial.println), los mensajes también salen por ahí.</p>
+  <p class="big-p">Si conectaras un LED o un botón en el 0 o el 1, se mezclarían con esos mensajes y el Arduino se confundiría. Por eso, en este laboratorio usamos del pin <b>2 al 13</b> y los analógicos <b>A0 a A5</b> (¡que también sirven como digitales!).</p>
+  <p class="need">💡 ¿Viste las lucecitas <b>TX</b> y <b>RX</b> en la tarjeta? Parpadean cuando hay mensajes pasando por esos pines.</p>`;
 
 /* Fotos reales de Wikimedia Commons (solo en «La tarjeta») */
 const W = "https://upload.wikimedia.org/wikipedia/commons/";
@@ -28,7 +32,7 @@ const PARTS = [
   { id: "usb", x: 11, y: 27, icon: "🔌", name: "Puerto USB", text: "Por aquí conectas el Arduino al computador con un cable. Sirve para enviarle tu programa y también le da energía." },
   { id: "jack", x: 8, y: 87, icon: "🔋", name: "Conector de energía", text: "Aquí puedes conectar una batería o un cargador para que el Arduino funcione sin computador." },
   { id: "reset", x: 21, y: 8, icon: "🔴", name: "Botón de reinicio (RESET)", text: "Si lo presionas, el Arduino vuelve a empezar su programa desde el principio, como reiniciar un juego." },
-  { id: "digital", x: 64, y: 6, icon: "🔢", name: "Pines digitales (0 a 13)", text: "Son los agujeritos con números. Cada uno puede estar ENCENDIDO (HIGH) o APAGADO (LOW). Aquí conectamos LEDs, botones, zumbadores y servos." },
+  { id: "digital", x: 64, y: 6, icon: "🔢", name: "Pines digitales (0 a 13)", text: "Son los agujeritos con números. Cada uno puede estar ENCENDIDO (HIGH) o APAGADO (LOW). Aquí conectamos LEDs, botones, zumbadores y servos. Los pines 0 (RX) y 1 (TX) son especiales: el Arduino los usa para hablar con el computador por el USB, así que los dejamos libres." },
   { id: "ledL", x: 44, y: 26, icon: "✨", name: "LED «L»", text: "Una lucecita que ya viene en la placa. Está conectada al pin 13: si enciendes el pin 13, ¡ella también se enciende!" },
   { id: "chip", x: 70, y: 66, icon: "🧠", name: "Microcontrolador (el cerebro)", text: "Este chip negro y largo es el cerebro. Guarda tu programa y lo ejecuta millones de veces por segundo." },
   { id: "crystal", x: 34, y: 49, icon: "⏱️", name: "Cristal (el reloj)", text: "Marca el ritmo del cerebro, como un metrónomo muy rápido: ¡16 millones de tics por segundo!" },
@@ -347,6 +351,7 @@ const LESSONS = {
   componentes: { name: "Clase: Conectar componentes", steps: [
     { art: "🔌", title: "Ahora conectas tú", text: "Desde este reto, tú eliges qué componentes usar y en qué pin conectarlos. ¡Como un inventor de verdad!" },
     { art: "🔢", title: "Pines digitales", text: "Los pines 2 a 13 son digitales: solo saben ENCENDIDO o APAGADO. Ahí van LEDs, botones, zumbadores y servos." },
+    { art: "📡", title: "¿Y los pines 0 y 1?", text: "Los pines 0 (RX) y 1 (TX) están ocupados: por ellos el Arduino habla con el computador a través del USB. Si conectas algo ahí, el computador no podría enviarle tu programa ni leer la consola. Por eso no los usamos." },
     { art: "🎚️", title: "Pines analógicos", text: "Los pines A0 a A5 son analógicos: pueden medir cantidades, como cuánta luz hay. Ahí va el sensor de luz." },
     { art: "➕", title: "Cómo se conecta", text: "Debajo de la tarjeta: elige el componente, el pin y el color, y toca «➕ Conectar». Si te equivocas, quítalo con la ✖." },
   ] },

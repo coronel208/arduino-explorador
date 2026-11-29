@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("arduinoKids3." + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("arduinoKids3." + k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem("arduinoKids3." + k, JSON.stringify(v)); window.onStoreChange?.(); } catch {} },
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -549,14 +549,15 @@ function renderCompTools() {
   const used = state.comps.map(c => c.pin);
   $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
     <select id="cColor" aria-label="Color">${Object.keys(LED_COLORS).map(c => `<option>${c}</option>`).join("")}</select>
-    <select id="cPin" aria-label="Pin"></select><button class="btn go sm" id="addComp">➕ Conectar</button>
+    <select id="cPin" aria-label="Pin"></select><button class="btn ghost sm" id="pin01" title="¿Y los pines 0 y 1?">❓ 0 y 1</button><button class="btn go sm" id="addComp">➕ Conectar</button>
     ${state.comps.map((c, i) => `<span class="chip" style="border-color:${WIRE[i]}">${COMPONENTS[c.type].icon} ${c.pin}<button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}`;
   const fill = () => {
     const t = $("#cType").value, list = COMPONENTS[t].pins === "analog" ? ANALOG : ALL_PINS;
-    $("#cPin").innerHTML = `<optgroup label="Digitales">${list.filter(p => DIGITAL.includes(p) && !used.includes(p)).map(p => `<option>${p}</option>`).join("")}</optgroup><optgroup label="Analógicos">${list.filter(p => ANALOG.includes(p) && !used.includes(p)).map(p => `<option>${p}</option>`).join("")}</optgroup>`;
+    $("#cPin").innerHTML = `<optgroup label="Digitales">${COMPONENTS[t].pins === "analog" ? "" : '<option disabled>0 · RX (ocupado por el USB)</option><option disabled>1 · TX (ocupado por el USB)</option>'}${list.filter(p => DIGITAL.includes(p) && !used.includes(p)).map(p => `<option>${p}</option>`).join("")}</optgroup><optgroup label="Analógicos">${list.filter(p => ANALOG.includes(p) && !used.includes(p)).map(p => `<option>${p}</option>`).join("")}</optgroup>`;
     $("#cColor").style.display = t === "led" ? "" : "none";
   };
   $("#cType").onchange = fill; fill();
+  $("#pin01").onclick = () => modal("❓ ¿Por qué no puedo usar los pines 0 y 1?", PIN01_HTML);
   $("#addComp").onclick = () => {
     if (state.comps.length >= 6) return toast("Máximo 6 componentes");
     const t = $("#cType").value, pv = $("#cPin").value; if (!pv) return toast("No quedan pines libres");
@@ -653,6 +654,11 @@ document.addEventListener("keydown", e => { if (!$("#tour").hidden && e.key === 
 $("#helpBtn").onclick = () => startTour(toursDone().includes("board") ? "sim" : "board");
 
 /* ======================= Arranque ======================= */
+window.refreshAfterSync = () => {
+  if (!$("#tour").hidden) return;
+  if (state.view === "lab") { if (state.mode === "experiments" && state.exp) openMission(state.exp.id); else go("lab"); }
+  else go(state.view);
+};
 const startView = location.hash.replace("#/", "");
 go(["arduino", "guide", "lab"].includes(startView) ? startView : "home");
 if (!toursDone().includes("welcome")) startTour("welcome");
