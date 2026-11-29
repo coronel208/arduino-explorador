@@ -11,7 +11,7 @@
   if (!window.firebase) return;
   firebase.initializeApp(config);
   const auth = firebase.auth(), db = firebase.firestore();
-  const PREFIX = "arduinoKids3.";
+  const PREFIX = "arduinoKids4.";
   const btn = document.getElementById("authBtn");
   let user = null, saveT = null, syncing = false;
 
@@ -51,7 +51,10 @@
       return;
     }
     modal("👤 " + (user.displayName || "Tu cuenta"), `<p class="big-p">Tu progreso (⭐, 💙, retos e inventos) se guarda en tu cuenta de Google y lo puedes seguir en otro computador.</p><p class="big-p">Si sales, borraremos el progreso de este computador para que otra persona empiece desde cero. En tu cuenta queda guardado.</p>`,
-      [["Salir de la cuenta", "stop", async () => { await save(); await auth.signOut(); Object.keys(snapshot()).forEach(k => localStorage.removeItem(PREFIX + k)); location.reload(); }]]);
+      [["🔄 Reiniciar mi progreso", "yellow", () => modal("🔄 ¿Empezar desde cero?", "<p class='big-p'>Se borrarán TODAS tus estrellas, retos, tutoriales vistos e inventos, en este computador y en tu cuenta. No se puede deshacer.</p>", [["Sí, borrar todo", "stop", async () => {
+        await db.collection("users").doc(user.uid).delete().catch(() => {});
+        Object.keys(snapshot()).forEach(k => localStorage.removeItem(PREFIX + k)); location.reload(); }]])],
+       ["Salir de la cuenta", "stop", async () => { await save(); await auth.signOut(); Object.keys(snapshot()).forEach(k => localStorage.removeItem(PREFIX + k)); location.reload(); }]]);
   };
   auth.onAuthStateChanged(async u => {
     user = u; paint();

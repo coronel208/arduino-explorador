@@ -5,4 +5,5 @@
 - v3 (rama claude/paginas-separadas): tarjeta y componentes ilustrados (foto real solo en «La tarjeta»), 20 retos en 4 niveles (10 bloques, 10 código con CodeMirror y transpilador C++→JS), clases pop-up por tema, guía «El código», consola, estrellas ⭐ y 💙 (reto extra), selección múltiple con SHIFT, pines en lista (digitales y analógicos), Parar deshabilitado hasta Empezar.
 - Login con Google (js/cloud.js, Firestore users/{uid}, reglas en firestore.rules). Explicación pines 0 y 1.
 - Google Auth activo, Firestore creado y reglas desplegadas.
+- Cajas de bloques por reto (CATS en blocks.js, cats en cada reto), más bloques (cambiar LED, poner LED, ms, Hz, mientras, contar, módulo, redondear), presentación de cada caja nueva (CAT_INTRO), primer experimento con Chispi que enseña todo el laboratorio, tutoriales de conectar (reto 3) y del editor (reto 11). Camino: 2 pasos. Claves de guardado: arduinoKids4.
 - Falta: versión para celular; unir la rama a main.

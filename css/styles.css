@@ -240,3 +240,9 @@ pre.code i{font-style:normal}.t-k{color:#FF8FB1}.t-f{color:#6FD3FF}.t-s{color:#F
 .replay-item:not(.locked):hover{transform:translateY(-3px)}
 .replay-item.locked{opacity:.5;cursor:not-allowed}.replay-item.locked small{color:var(--muted)}
 #tourClose[hidden]{display:none}
+.cat-ic{display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;padding:0!important}
+.cat-ic::before{display:block;line-height:1;transform:translateY(1px)}
+.stage{min-width:0;overflow:hidden}
+.free-tools select{max-width:160px}
+body{overflow-x:hidden}
+#view-lab{grid-template-columns:minmax(0,1fr)}.mission-pick{min-width:0}.mission-pick select{max-width:260px}

@@ -2,8 +2,8 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem("arduinoKids3." + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("arduinoKids3." + k, JSON.stringify(v)); window.onStoreChange?.(); } catch {} },
+  get(k, d) { try { return JSON.parse(localStorage.getItem("arduinoKids4." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("arduinoKids4." + k, JSON.stringify(v)); window.onStoreChange?.(); } catch {} },
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -18,8 +18,8 @@ function award(id, kind) { const s = stars(); s[id] = { ...(s[id] || {}), [kind]
 const toursDone = () => store.get("tours", []);
 const levelOf = n => EXPERIMENTS.filter(x => x.level === n);
 const levelOpen = n => n === 1 || levelOf(n - 1).filter(x => gold(x.id)).length >= UNLOCK_PER_LEVEL;
-const STEPS = ["board", "sim", "project"];
-const STEP_NAME = { board: "1. Conoce la tarjeta", sim: "2. Cómo funciona el simulador", project: "3. Tu primer proyecto guiado" };
+const STEPS = ["board", "project"];
+const STEP_NAME = { board: "1. Conoce la tarjeta", project: "2. Tu primer experimento con Chispi" };
 const nextStep = () => STEPS.find(k => !toursDone().includes(k));
 const labOpen = () => !nextStep();
 
@@ -63,8 +63,7 @@ function renderHome() {
   const step = (k, n, ic, bg, t, p, goTxt, locked) => ({ n, ic, bg, t, p, go: goTxt, act: "tour:" + k, done: tours.includes(k), locked });
   const cards = [
     step("board", "Paso 1", "🔌", "#E6F1FB", "Conoce la tarjeta", "Descubre las partes de un Arduino UNO real con fotos.", "Ver recorrido →", false),
-    step("sim", "Paso 2", "🕹️", "#EEEDFE", "Cómo funciona el simulador", "Aprende a usar los bloques, la tarjeta y los botones.", "Ver tutorial →", !tours.includes("board")),
-    step("project", "Paso 3", "🚀", "#E1F5EE", "Tu primer proyecto guiado", "Haz parpadear un LED paso a paso con Chispi.", "Empezar →", !tours.includes("sim")),
+    step("project", "Paso 2", "🚀", "#E1F5EE", "Tu primer experimento con Chispi", "Haz parpadear un LED y aprende a usar todo el laboratorio.", "Empezar →", !tours.includes("board")),
     ...LEVELS.map(L => { const lv = levelOf(L.n), open = labOpen() && levelOpen(L.n);
       return { n: `${lv.filter(x => gold(x.id)).length}/${lv.length} ⭐`, ic: L.icon, bg: L.color + "22", t: `Nivel ${L.n}: ${L.name}`, p: open ? L.text : !labOpen() ? "Termina los 3 pasos primero." : `Se abre con ${UNLOCK_PER_LEVEL} ⭐ del nivel ${L.n - 1}.`, go: open ? (L.mode === "code" ? "⌨️ Retos en código →" : "🧩 Retos en bloques →") : "🔒 Bloqueado", act: "level:" + L.n, locked: !open }; }),
     { n: "Guía", ic: "📘", bg: "#E6F1FB", t: "Así funciona el código", p: "Aprende qué significa cada línea del código Arduino y su bloque.", go: "Leer la guía →", act: "guide" },
@@ -98,7 +97,9 @@ $("#boardTourBtn").onclick = () => startTour("board");
 /* ======================= Guía del código ======================= */
 function renderGuide() {
   const done = toursDone();
-  const items = [...STEPS.map(k => [k, TOURS[k].name, ["🔌", "🕹️", "🚀"][STEPS.indexOf(k)]]), ...Object.entries(LESSONS).map(([k, l]) => ["lesson:" + k, l.name.replace("Clase: ", ""), l.steps[0].art])];
+  const items = [["board", TOURS.board.name, "🔌"], ["project", TOURS.project.name, "🚀"], ["sim", "Repaso: las partes del laboratorio", "🕹️"], ["connect", TOURS.connect.name, "🔌"], ["editor", TOURS.editor.name, "⌨️"],
+    ...Object.entries(LESSONS).map(([k, l]) => ["lesson:" + k, l.name.replace("Clase: ", ""), l.steps[0].art]),
+    ...Object.entries(CAT_INTRO).map(([k, c]) => ["cat:" + k, c.title.replace("Caja nueva: ", "Caja "), ""])];
   $("#replayList").innerHTML = items.map(([k, name, ic]) => done.includes(k)
     ? `<button class="replay-item" data-replay="${k}"><span>${ic}</span>${esc(name)}<small>▶ Repetir</small></button>`
     : `<button class="replay-item locked" disabled><span>🔒</span>${esc(name)}<small>Aún no la ves</small></button>`).join("");
@@ -361,7 +362,7 @@ function liveEnv(tok) {
   return {
     alive, stopped: () => tok !== state.token,
     now: () => (performance.now() - t0) * state.speed / 1000,
-    setPin(p, v) { state.pins[String(p)] = v; drawDyn(); },
+    setPin(p, v) { state.pins[String(p)] = v; drawDyn(); }, getPin: p => state.pins[String(p)] || 0,
     async sleep(sec) { await sleep(Math.max(0, sec) * 1000 / state.speed); alive(); },
     async tick() { alive(); if (++n % 25 === 0) await sleep(16); },
     async hl(id) { alive(); ws.highlightBlock(id); await sleep(110 / state.speed); alive(); },
@@ -384,7 +385,7 @@ function testEnv(test) {
   const adv = d => { t += d; if (t > test.time || ++steps > 400000) throw DONE; };
   return {
     DONE, ev, alive() {}, stopped: () => false, now: () => t,
-    setPin(p, v) { p = String(p); ev.push({ t, k: "pin", pin: p, v, prev: pins[p] || 0 }); pins[p] = v; },
+    setPin(p, v) { p = String(p); ev.push({ t, k: "pin", pin: p, v, prev: pins[p] || 0 }); pins[p] = v; }, getPin: p => pins[String(p)] || 0,
     async sleep(sec) { adv(Math.max(0, sec)); }, async tick() { adv(0.0005); }, async hl() { adv(0.0003); },
     pressed: p => inR(test.btn?.[String(p)], t), analog: s => inR(test.dark?.[s], t) ? 150 : 900,
     async sound(p, label, hz, sec, block) { ev.push({ t, k: "tone", pin: String(p), note: label, hz }); if (block) adv(Math.max(0, sec)); },
@@ -398,6 +399,8 @@ function blockApi(env) {
   return {
     stopped: env.stopped, tick: () => env.tick(), hl: id => env.hl(id),
     on: async p => env.setPin(p, 1), off: async p => env.setPin(p, 0), wait: s => env.sleep(+s || 0),
+    toggle: async p => env.setPin(p, env.getPin(p) ? 0 : 1), set: async (p, v) => env.setPin(p, v ? 1 : 0),
+    toneHz: (hz, p, s) => env.sound(p, noteName(+hz || 440), +hz || 440, +s || 0, true),
     tone: (n, p, s) => env.sound(p, n, NOTES[n], +s || 0, true),
     servo: async (p, d) => { await env.servoTo(p, +d || 0); await env.sleep(0.15); },
     btn: p => env.pressed(p), dark: s => env.analog(s) < 400, light: s => env.analog(s),
@@ -438,7 +441,7 @@ async function run() {
   let r;
   try { r = buildRunner(); } catch (e) { return modal("🐞 Hay un error en el código", `<p class="big-p">${esc(e.message)}</p>`); }
   if (r.empty) return say("Tu programa está vacío. ¡Agrega órdenes primero! 🧩");
-  stop(); const tok = ++state.token; state.running = true; setRunButtons();
+  stop(); const tok = ++state.token; state.running = true; state.ranOnce = true; setRunButtons();
   $("#consoleOut").textContent = ""; consoleLine = "";
   say(state.mode === "free" ? "¡Tu invento está funcionando! ⚡" : "¡Funcionando! Cuando termines, toca ✅ Comprobar.");
   try { await r.run(liveEnv(tok)); }
@@ -489,7 +492,7 @@ function setMode(m) {
 $$(".mode-switch button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function resetSim() { stop(); state.servo = {}; state.light = {}; state.pressed = {}; $("#consoleOut").textContent = ""; }
 const showConsole = () => state.mode === "free" || state.exp?.mode === "code" || state.exp?.id === "consola";
-function openMission(id, fresh) {
+function openMission(id, fresh, quiet) {
   initEditors();
   let x = EXPERIMENTS.find(e => e.id === id) || EXPERIMENTS[0];
   if (!levelOpen(x.level)) { toast(`Consigue ${UNLOCK_PER_LEVEL} ⭐ del nivel ${x.level - 1} primero 🔒`); x = EXPERIMENTS.find(e => levelOpen(e.level) && !gold(e.id)) || EXPERIMENTS[0]; }
@@ -498,12 +501,13 @@ function openMission(id, fresh) {
   state.comps = fresh ? (x.pick ? [] : clone(x.comps)) : store.get("comps." + x.id, x.pick ? [] : clone(x.comps));
   $("#freeSwitch").hidden = true;
   setEditor(x.mode);
+  if (x.mode === "blocks") ws.updateToolbox(toolboxFor(x.cats));
   if (x.mode === "code") loadCode(fresh ? x.starter : store.get("prog." + x.id, x.starter));
   else loadBlocks(fresh ? program() : store.get("prog." + x.id, program()));
   $("#console").hidden = !showConsole();
   renderLabbar(); renderCompTools(); drawStatic();
   say(`${x.icon} ${x.title}. ${x.guided ? "Toca 📋 Pasos si necesitas ayuda." : "Este reto es sin pasos: ¡confío en ti! 💪"}`);
-  if (x.lesson && !toursDone().includes("lesson:" + x.lesson) && $("#tour").hidden) setTimeout(() => startTour("lesson:" + x.lesson), 250);
+  if (!quiet) { const q = missionIntros(x); if (q.length) setTimeout(() => runQueue(q), 250); }
 }
 function renderLabbar() {
   if (state.mode === "experiments") {
@@ -544,7 +548,7 @@ function openInvento(v) {
   initEditors(); resetSim(); state.mode = "free"; state.exp = null; state.invento = { ...newInvento(), ...clone(v) }; state.comps = state.invento.comps;
   $$(".mode-switch button").forEach(b => b.classList.toggle("on", b.dataset.mode === "free"));
   $("#freeSwitch").hidden = false; setEditor(state.invento.editor || "blocks");
-  loadBlocks(state.invento.program); loadCode(state.invento.code);
+  ws.updateToolbox(TOOLBOX); loadBlocks(state.invento.program); loadCode(state.invento.code);
   $("#console").hidden = false;
   renderLabbar(); renderCompTools(); drawStatic(); saveCurrent();
   say("¡Modo inventor! Conecta componentes y crea lo que imagines 🎨");
@@ -589,14 +593,29 @@ const WAITS = {
   hasOff: () => loopBlocks().some(b => b.type === "led_off" && b.getFieldValue("PIN") === "13"),
   blinkDone: () => loopBlocks().map(b => b.type).join() === "led_on,wait_sec,led_off,wait_sec",
   running: () => state.running, checkedOk: () => state.lastCheckOk === "blink",
+  stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink"),
+  hasBuzzer8: () => state.comps.some(c => c.type === "buzzer" && c.pin === "8"), hasLed12: () => state.comps.some(c => c.type === "led" && c.pin === "12"),
 };
-const WAIT_MSG = { hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar y logra todo en verde" };
+const WAIT_MSG = { hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar y logra todo en verde",
+  stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Cambia las esperas a 0.2 y toca ✅ Comprobar",
+  hasBuzzer8: "Conecta un zumbador en el pin 8", hasLed12: "Conecta un LED en el pin 12" };
 const tour = { key: null, i: 0, seen: new Set(), timer: null, poll: null };
-const tourDef = k => k.startsWith("lesson:") ? LESSONS[k.slice(7)] : TOURS[k];
+const tourDef = k => k.startsWith("lesson:") ? LESSONS[k.slice(7)]
+  : k.startsWith("cat:") ? (CAT_INTRO[k.slice(4)] && { name: "Caja nueva", steps: [{ target: ".row-" + k.slice(4), ...CAT_INTRO[k.slice(4)] }] }) : TOURS[k];
+function missionIntros(x) {
+  const q = [];
+  if (x.lesson) q.push("lesson:" + x.lesson);
+  if (x.id === "alarma") q.push("connect");
+  if (x.id === "c_blink") q.push("editor");
+  (x.cats || []).forEach(c => q.push("cat:" + c));
+  return q.filter(k => tourDef(k) && !toursDone().includes(k));
+}
+function runQueue(q) { if (!$("#tour").hidden || !q.length) return; tour.queue = q.slice(1); startTour(q[0]); }
 function startTour(key) {
   const t = tourDef(key); if (!t) return; stop();
   if (t.view) go(t.view, true);
-  if (t.view === "lab" && t.mission) openMission(t.mission, t.fresh && !toursDone().includes(key));
+  if (t.view === "lab" && t.mission) openMission(t.mission, t.fresh && !toursDone().includes(key), true);
+  if (key === "project") { state.ranOnce = false; if (!toursDone().includes(key)) { $("#liveCode").hidden = true; store.set("liveOpen", false); } }
   if (key === "project") state.lastCheckOk = null;
   Object.assign(tour, { key, i: 0, seen: new Set() });
   document.body.classList.add("touring"); $("#modal").hidden = true;
@@ -649,8 +668,10 @@ $("#tourNext").onclick = () => {
   const t = tourDef(tour.key);
   if (tour.i < t.steps.length - 1) { tour.i++; return renderTour(); }
   clearInterval(tour.poll); clearInterval(tour.timer); $("#tour").hidden = true; document.body.classList.remove("touring");
-  const d = toursDone(); if (!d.includes(tour.key)) { d.push(tour.key); store.set("tours", d); }
-  if (tour.key.startsWith("lesson:")) { say("¡Clase terminada! Ahora a practicar 💪"); return; }
+  const d = toursDone(); [tour.key, ...(t.marks || [])].forEach(k => { if (!d.includes(k)) d.push(k); }); store.set("tours", d);
+  const rest = tour.queue || []; tour.queue = [];
+  if (rest.length) return setTimeout(() => runQueue(rest), 200);
+  if (!STEPS.includes(tour.key) && tour.key !== "welcome") { say("¡Listo! Ahora a practicar 💪"); return; }
   toast(`¡Completaste: ${t.name}! ✅`);
   if (STEPS.includes(tour.key)) {
     const nk = nextStep();

@@ -1,5 +1,5 @@
 // Bloques personalizados (Blockly), generador ejecutable y traductor a código Arduino
-const COLORS = { hat: "#22313F", led: "#3FAE49", wait: "#8E6CEF", sound: "#E5559A", motion: "#3B7DD8", sensor: "#F29E26", logic: "#00A3AD", math: "#5C6BC0", vars: "#FF6B57", serial: "#7A5C3E" };
+const COLORS = { hat: "#22313F", led: "#3FAE49", wait: "#8E6CEF", loop: "#B354C9",sound: "#E5559A", motion: "#3B7DD8", sensor: "#F29E26", logic: "#00A3AD", math: "#5C6BC0", vars: "#FF6B57", serial: "#7A5C3E" };
 const NOTE_OPTS = Object.keys(NOTES).map(n => [n, n]);
 const PIN_OPTS = ALL_PINS.map(p => [p, p]);
 const ANALOG_OPTS = ANALOG.map(a => [a, a]);
@@ -17,36 +17,38 @@ Blockly.defineBlocksWithJsonArray([
   { type: "is_dark", message0: "🌙 está oscuro en %1", args0: [{ type: "field_dropdown", name: "SENSOR", options: ANALOG_OPTS }], output: "Boolean", colour: COLORS.sensor },
   { type: "light_level", message0: "☀️ nivel de luz en %1", args0: [{ type: "field_dropdown", name: "SENSOR", options: ANALOG_OPTS }], output: "Number", colour: COLORS.sensor },
   { type: "serial_print", message0: "🖥️ escribir en consola %1", args0: [{ type: "input_value", name: "VALUE" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.serial },
+  { type: "led_toggle", message0: "🔄 cambiar LED pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.led, tooltip: "Si está encendido lo apaga, si está apagado lo enciende" },
+  { type: "led_set", message0: "💡 poner LED pin %1 en %2", args0: [pinField, { type: "input_value", name: "STATE", check: "Boolean" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.led, tooltip: "verdadero = encendido, falso = apagado" },
+  { type: "wait_ms", message0: "⏱️ esperar %1 milisegundos", args0: [{ type: "input_value", name: "MS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.wait, tooltip: "1000 milisegundos = 1 segundo" },
+  { type: "play_freq", message0: "🎶 sonar %1 Hz en pin %2 por %3 seg", args0: [{ type: "input_value", name: "HZ", check: "Number" }, pinField, { type: "input_value", name: "SECS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.sound, tooltip: "Más Hz = sonido más agudo" },
 ]);
 
 const N = n => ({ shadow: { type: "math_number", fields: { NUM: n } } });
-const cat = (name, key, colour, contents, extra = {}) => ({ kind: "category", name, colour, cssconfig: { row: "blocklyTreeRow cat-row", icon: "cat-ic cat-" + key }, contents, ...extra });
-const TOOLBOX = {
-  kind: "categoryToolbox",
-  contents: [
-    cat("Luces", "luces", COLORS.led, [{ kind: "block", type: "led_on", fields: { PIN: "13" } }, { kind: "block", type: "led_off", fields: { PIN: "13" } }]),
-    cat("Esperar", "esperar", COLORS.wait, [{ kind: "block", type: "wait_sec", inputs: { SECS: N(1) } }]),
-    cat("Sonido", "sonido", COLORS.sound, [{ kind: "block", type: "play_tone", fields: { PIN: "8" }, inputs: { SECS: N(0.5) } }]),
-    cat("Motor", "motor", COLORS.motion, [{ kind: "block", type: "servo_move", fields: { PIN: "9" }, inputs: { DEG: N(90) } }]),
-    cat("Sensores", "sensores", COLORS.sensor, [{ kind: "block", type: "button_pressed", fields: { PIN: "2" } }, { kind: "block", type: "is_dark" }, { kind: "block", type: "light_level" }]),
-    cat("Control", "control", COLORS.logic, [
-      { kind: "block", type: "controls_repeat_ext", inputs: { TIMES: N(3) } },
-      { kind: "block", type: "controls_if" }, { kind: "block", type: "controls_if", extraState: { hasElse: true } },
-      { kind: "block", type: "logic_compare", inputs: { B: N(0) } }, { kind: "block", type: "logic_operation" }, { kind: "block", type: "logic_negate" }]),
-    cat("Números", "numeros", COLORS.math, [
-      { kind: "block", type: "math_number" }, { kind: "block", type: "math_arithmetic", inputs: { A: N(1), B: N(1) } },
-      { kind: "block", type: "math_random_int", inputs: { FROM: N(1), TO: N(6) } }]),
-    cat("Variables", "variables", COLORS.vars, undefined, { custom: "VARIABLE" }),
-    cat("Consola", "consola", COLORS.serial, [
-      { kind: "block", type: "serial_print", inputs: { VALUE: { shadow: { type: "text", fields: { TEXT: "Hola" } } } } },
-      { kind: "block", type: "text" }, { kind: "block", type: "text_join" }]),
-  ],
+const cat = (name, key, colour, contents, extra = {}) => ({ kind: "category", name, colour, cssconfig: { row: "blocklyTreeRow cat-row row-" + key, icon: "cat-ic cat-" + key }, contents, ...extra });
+const B = (type, more = {}) => ({ kind: "block", type, ...more });
+const BOOL = v => ({ shadow: { type: "logic_boolean", fields: { BOOL: v } } });
+// Cajas de bloques. En los retos solo se muestran las que ese reto necesita; en «Mis inventos», todas.
+const CATS = {
+  luces: cat("Luces", "luces", COLORS.led, [B("led_on", { fields: { PIN: "13" } }), B("led_off", { fields: { PIN: "13" } }), B("led_toggle", { fields: { PIN: "13" } }), B("led_set", { fields: { PIN: "13" }, inputs: { STATE: BOOL("TRUE") } })]),
+  esperar: cat("Esperar", "esperar", COLORS.wait, [B("wait_sec", { inputs: { SECS: N(1) } }), B("wait_ms", { inputs: { MS: N(500) } })]),
+  sonido: cat("Sonido", "sonido", COLORS.sound, [B("play_tone", { fields: { PIN: "8" }, inputs: { SECS: N(0.5) } }), B("play_freq", { fields: { PIN: "8" }, inputs: { HZ: N(440), SECS: N(0.5) } })]),
+  motor: cat("Motor", "motor", COLORS.motion, [B("servo_move", { fields: { PIN: "9" }, inputs: { DEG: N(90) } })]),
+  sensores: cat("Sensores", "sensores", COLORS.sensor, [B("button_pressed", { fields: { PIN: "2" } }), B("is_dark"), B("light_level")]),
+  ciclos: cat("Ciclos", "ciclos", COLORS.loop, [B("controls_repeat_ext", { inputs: { TIMES: N(3) } }), B("controls_whileUntil"), B("controls_for", { inputs: { FROM: N(1), TO: N(10), BY: N(1) } })]),
+  decisiones: cat("Decisiones", "decisiones", COLORS.logic, [B("controls_if"), B("controls_if", { extraState: { hasElse: true } }), B("controls_if", { extraState: { elseIfCount: 1, hasElse: true } }),
+    B("logic_compare", { inputs: { B: N(0) } }), B("logic_operation"), B("logic_negate"), B("logic_boolean")]),
+  numeros: cat("Números", "numeros", COLORS.math, [B("math_number"), B("math_arithmetic", { inputs: { A: N(1), B: N(1) } }), B("math_random_int", { inputs: { FROM: N(1), TO: N(6) } }),
+    B("math_modulo", { inputs: { DIVIDEND: N(10), DIVISOR: N(3) } }), B("math_round", { inputs: { NUM: N(3.5) } })]),
+  variables: cat("Variables", "variables", COLORS.vars, undefined, { custom: "VARIABLE" }),
+  consola: cat("Consola", "consola", COLORS.serial, [B("serial_print", { inputs: { VALUE: { shadow: { type: "text", fields: { TEXT: "Hola" } } } } }), B("text"), B("text_join")]),
 };
+const toolboxFor = keys => ({ kind: "categoryToolbox", contents: (keys || Object.keys(CATS)).map(k => CATS[k]) });
+const TOOLBOX = toolboxFor();
 
 const KIDS_THEME = Blockly.Theme.defineTheme("kids", {
   base: Blockly.Themes.Classic,
   blockStyles: {
-    loop_blocks: { colourPrimary: COLORS.logic }, logic_blocks: { colourPrimary: COLORS.logic },
+    loop_blocks: { colourPrimary: COLORS.loop }, logic_blocks: { colourPrimary: COLORS.logic },
     math_blocks: { colourPrimary: COLORS.math }, variable_blocks: { colourPrimary: COLORS.vars }, text_blocks: { colourPrimary: COLORS.serial },
   },
   componentStyles: {
@@ -72,6 +74,10 @@ JSG.forBlock.button_pressed = b => [`api.btn(${pin(b)})`, O.FUNCTION_CALL];
 JSG.forBlock.is_dark = b => [`api.dark(${JSON.stringify(b.getFieldValue("SENSOR"))})`, O.FUNCTION_CALL];
 JSG.forBlock.light_level = b => [`api.light(${JSON.stringify(b.getFieldValue("SENSOR"))})`, O.FUNCTION_CALL];
 JSG.forBlock.serial_print = b => `await api.print(${v(b, "VALUE", "''")});\n`;
+JSG.forBlock.led_toggle = b => `await api.toggle(${pin(b)});\n`;
+JSG.forBlock.led_set = b => `await api.set(${pin(b)}, ${v(b, "STATE", "false")});\n`;
+JSG.forBlock.wait_ms = b => `await api.wait((${v(b, "MS")}) / 1000);\n`;
+JSG.forBlock.play_freq = b => `await api.toneHz(${v(b, "HZ", "440")}, ${pin(b)}, ${v(b, "SECS")});\n`;
 JSG.forBlock.arduino_setup = () => "";
 JSG.forBlock.arduino_loop = () => "";
 
@@ -106,6 +112,8 @@ function arduinoCode(ws) {
       case "logic_compare": case "math_arithmetic": case "logic_operation": return `(${ex(b, "A")} ${OPS[b.getFieldValue("OP")]} ${ex(b, "B")})`;
       case "logic_negate": return `!(${ex(b, "BOOL")})`;
       case "math_random_int": return `random(${ex(b, "FROM")}, ${ex(b, "TO")} + 1)`;
+      case "math_modulo": return `(${ex(b, "DIVIDEND")} % ${ex(b, "DIVISOR")})`;
+      case "math_round": { const op = b.getFieldValue("OP"); return `${op === "ROUNDUP" ? "ceil" : op === "ROUNDDOWN" ? "floor" : "round"}(${ex(b, "NUM")})`; }
       default: return "0";
     }
   }
@@ -120,6 +128,12 @@ function arduinoCode(ws) {
       case "play_tone": { const s = ex(b, "SECS"), ms = /^[\d.]+$/.test(s) ? Math.round(s * 1000) : s + " * 1000"; outs.add(p); return `${i}tone(${p}, ${NOTES[b.getFieldValue("NOTE")]}, ${ms});  // ${b.getFieldValue("NOTE")}\n${i}delay(${ms});\n`; }
       case "servo_move": servos.add(p); return `${i}servo${p}.write(${ex(b, "DEG")});\n`;
       case "serial_print": serial = true; return `${i}Serial.println(${ex(b, "VALUE")});\n`;
+      case "led_toggle": outs.add(p); return `${i}digitalWrite(${p}, !digitalRead(${p}));   // cambiar\n`;
+      case "led_set": outs.add(p); return `${i}digitalWrite(${p}, ${ex(b, "STATE")} ? HIGH : LOW);\n`;
+      case "wait_ms": return `${i}delay(${ex(b, "MS")});\n`;
+      case "play_freq": { const s = ex(b, "SECS"), ms = /^[\d.]+$/.test(s) ? Math.round(s * 1000) : s + " * 1000"; outs.add(p); return `${i}tone(${p}, ${ex(b, "HZ")}, ${ms});\n${i}delay(${ms});\n`; }
+      case "controls_whileUntil": { const c = ex(b, "BOOL"); return `${i}while (${b.getFieldValue("MODE") === "UNTIL" ? `!(${c})` : c}) {\n${sub("DO")}${i}}\n`; }
+      case "controls_for": { const n = name(b); return `${i}for (${n} = ${ex(b, "FROM")}; ${n} <= ${ex(b, "TO")}; ${n} += ${ex(b, "BY")}) {\n${sub("DO")}${i}}\n`; }
       case "controls_repeat_ext": return `${i}for (int i = 0; i < ${ex(b, "TIMES")}; i++) {\n${sub("DO")}${i}}\n`;
       case "controls_if": {
         let k = 0, s = "";
