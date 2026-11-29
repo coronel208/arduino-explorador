@@ -475,7 +475,7 @@ async function checkMission() {
   const toKid = t => t.replace(/pin (A?\d+)/g, (m, p) => "pin " + (map[p] || p));
   const attempt = async test => {
     const env = testEnv({ ...test, btn: rk(test.btn), dark: rk(test.dark) }); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; }
-    env.ev.forEach(e => { if (e.pin && inv[e.pin]) e.pin = inv[e.pin]; });
+    env.ev.forEach(e => { if (!e.pin || !x.free) return; e.pin = inv[e.pin] || (map[e.pin] ? "sin-" + e.pin : e.pin); });
     const res = [...(x.pick ? [[!need.length, "Conectaste los componentes correctos", "Te falta conectar: " + need.map(n => `${COMPONENTS[n.type].name}${x.free ? "" : " en pin " + n.pin}`).join(", ")]] : []), ...x.check(env.ev, ctx)];
     return { env, res: res.map(q => q.map(v => typeof v === "string" ? toKid(v) : v)) };
   };
@@ -487,10 +487,13 @@ async function checkMission() {
   } catch (e) { console.error(e); return modal("🔧 Algo no funcionó", "<p class='big-p'>Revisa que todos los bloques estén completos o que el código no tenga errores.</p>"); }
   const env = A.env, res = A.res;
   const ok = res.filter(q => q[0]).length, all = ok === res.length, ex = all && x.extra(env.ev, ctx);
+  const fails = state.fails = { ...(state.fails || {}), [x.id]: all ? 0 : ((state.fails || {})[x.id] || 0) + 1 };
+  const clue = !all && fails[x.id] >= 2 ? diagnose(x, res) : "";
   const wasGold = gold(x.id), wasBlue = blue(x.id);
   if (all) { award(x.id, "g"); state.lastCheckOk = x.id; }
   if (ex) award(x.id, "b");
   const body = `<div class="score">${all ? `<span class="st g ${wasGold ? "" : "new"}">★</span>` : `<span class="st off">★</span>`}${ex || blue(x.id) ? `<span class="st b ${ex && !wasBlue ? "new" : ""}">★</span>` : `<span class="st off">★</span>`}</div>
+    ${clue ? `<div class="clue">🔎 <b>Chispi encontró dónde está el problema:</b><br>${clue}</div>` : ""}
     <ul class="result">${res.map(([good, msg, hint]) => `<li class="${good ? "ok" : "bad"}">${good ? "✅" : "❌"} ${msg}${good ? "" : `<small>💡 ${hint}</small>`}</li>`).join("")}
     ${all ? `<li class="${ex ? "blue" : "extra"}">${ex ? "💙" : "⬜"} <b>Reto extra:</b> ${x.extraText}${ex ? "<small>¡Ganaste la estrella azul!</small>" : "<small>Hazlo y vuelve a comprobar para ganar la 💙</small>"}</li>` : ""}</ul>`;
   say(all ? (ex ? "¡Increíble! ⭐ + 💙 ¡Coleccionaste las dos estrellas!" : "¡Reto cumplido! ⭐ ¿Te animas al reto extra por la 💙?") : `Vas bien: ${ok} de ${res.length}. Lee las pistas 💡.`);
@@ -565,6 +568,30 @@ function pinMap(x) {
     want.forEach((p, i) => { if (have[i]) m[p] = have[i]; });
   });
   return m;
+}
+// Después de varios intentos fallidos, busca dónde está el error y cómo arreglarlo
+function diagnose(x, res) {
+  const pins = state.comps.map(c => c.pin), name = p => { const c = state.comps.find(c => c.pin === p); return c ? COMPONENTS[c.type].name : ""; };
+  const missing = x.comps.filter(n => !state.comps.some(c => c.type === n.type));
+  if (missing.length) return `Falta conectar: <b>${missing.map(n => COMPONENTS[n.type].icon + " " + COMPONENTS[n.type].name).join(", ")}</b>. Usa el panel «🔌 Conectar» debajo de la tarjeta.`;
+  if (x.mode === "blocks") {
+    const show = b => { try { ws.centerOnBlock(b.id); b.select(); } catch {} };
+    const loose = ws.getTopBlocks(false).find(b => !b.type.startsWith("arduino_"));
+    if (loose) { show(loose); return "Hay un bloque <b>suelto</b> (te lo señalé). Los bloques solo funcionan si están encajados dentro de «⚡ Al iniciar» o «🔁 Repetir siempre». Arrástralo adentro."; }
+    const bad = ws.getAllBlocks(false).find(b => b.getField("PIN") && !pins.includes(b.getFieldValue("PIN")));
+    if (bad) { show(bad); const want = state.comps.filter(c => c.type === ({ led_on: "led", led_off: "led", led_toggle: "led", led_set: "led", play_tone: "buzzer", play_freq: "buzzer", servo_move: "servo", button_pressed: "button" })[bad.type]).map(c => c.pin);
+      return `El bloque que te señalé usa el <b>pin ${bad.getFieldValue("PIN")}</b>, pero ahí no hay nada conectado.${want.length ? ` Tu componente está en el <b>pin ${want.join(" o ")}</b>: cambia el número del bloque.` : ""}`; }
+    const sensor = ws.getAllBlocks(false).find(b => b.getField("SENSOR") && !pins.includes(b.getFieldValue("SENSOR")));
+    if (sensor) { show(sensor); return `El bloque que te señalé lee el sensor en <b>${sensor.getFieldValue("SENSOR")}</b>, pero tu sensor está en otro pin. Cámbialo.`; }
+  } else {
+    const lines = curSrc().split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/(?:digitalWrite|digitalRead|tone|attach|analogRead|pinMode)\s*\(\s*(A?\d+)/);
+      if (m && !pins.includes(m[1])) { cm.setCursor(i, 0); cm.focus(); return `En la <b>línea ${i + 1}</b> usas el <b>pin ${m[1]}</b>, pero ahí no hay nada conectado. Tus componentes están en: ${state.comps.map(c => `${COMPONENTS[c.type].icon} pin ${c.pin}`).join(", ")}.`; }
+    }
+  }
+  const f = res.find(q => !q[0]);
+  return f ? `El problema está en: <b>${f[1]}</b>.<br>Cómo arreglarlo: ${f[2]}${x.mode === "blocks" ? " Toca ▶ Empezar y mira qué bloque se ilumina para ver qué hace tu programa paso a paso." : ""}` : "";
 }
 function goldList(x) {
   let l = []; try { l = x.check([], { ws, src: "" }).map(q => q[1]); } catch {}

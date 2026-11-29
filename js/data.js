@@ -341,6 +341,8 @@ const EXPERIMENTS = [
 ];
 
 /* ======================= CLASES (pop-ups antes de cada tema) ======================= */
+// Pines libres en todos los retos donde conectas tú (menos el tutorial de conectar del reto 3)
+EXPERIMENTS.forEach(x => { if (x.pick && x.id !== "alarma") { if (!x.free) x.goal += " 🔓 Puedes usar los pines que quieras."; x.free = true; } });
 const LESSONS = {
   intro: { name: "Clase: ¿Qué es un programa?", steps: [
     { art: "📜", title: "Un programa es una receta", text: "Un programa es una lista de órdenes que el Arduino hace en orden, una tras otra, como seguir una receta de cocina." },
