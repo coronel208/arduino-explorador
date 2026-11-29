@@ -10,7 +10,7 @@ Blockly.defineBlocksWithJsonArray([
   { type: "arduino_loop", message0: "🔁 Repetir siempre %1 %2", args0: [{ type: "input_dummy" }, { type: "input_statement", name: "DO" }], colour: COLORS.hat, tooltip: "Se repite sin parar (loop)", deletable: false },
   { type: "led_on", message0: "💡 encender LED pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.led },
   { type: "led_off", message0: "🌑 apagar LED pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.led },
-  { type: "wait_sec", message0: "⏳ esperar %1 segundos", args0: [{ type: "input_value", name: "SECS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.wait },
+  { type: "wait_sec", message0: "⏳ esperar %1 %2", args0: [{ type: "input_value", name: "SECS", check: "Number" }, { type: "field_dropdown", name: "UNIT", options: [["segundos", "s"], ["milisegundos", "ms"]] }], tooltip: "1 segundo = 1000 milisegundos", inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.wait },
   { type: "play_tone", message0: "🎵 sonar %1 en pin %2 por %3 seg", args0: [{ type: "field_dropdown", name: "NOTE", options: NOTE_OPTS }, pinField, { type: "input_value", name: "SECS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.sound },
   { type: "servo_move", message0: "🦾 mover servo pin %1 a %2 grados", args0: [pinField, { type: "input_value", name: "DEG", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.motion },
   { type: "button_pressed", message0: "🔘 botón pin %1 presionado", args0: [pinField], output: "Boolean", colour: COLORS.sensor },
@@ -19,7 +19,7 @@ Blockly.defineBlocksWithJsonArray([
   { type: "serial_print", message0: "🖥️ escribir en consola %1", args0: [{ type: "input_value", name: "VALUE" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.serial },
   { type: "led_toggle", message0: "🔄 cambiar LED pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.led, tooltip: "Si está encendido lo apaga, si está apagado lo enciende" },
   { type: "led_set", message0: "💡 poner LED pin %1 en %2", args0: [pinField, { type: "input_value", name: "STATE", check: "Boolean" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.led, tooltip: "verdadero = encendido, falso = apagado" },
-  { type: "wait_ms", message0: "⏱️ esperar %1 milisegundos", args0: [{ type: "input_value", name: "MS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.wait, tooltip: "1000 milisegundos = 1 segundo" },
+  { type: "wait_ms", message0: "⏳ esperar %1 milisegundos", args0: [{ type: "input_value", name: "MS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.wait, tooltip: "1000 milisegundos = 1 segundo" },
   { type: "play_freq", message0: "🎶 sonar %1 Hz en pin %2 por %3 seg", args0: [{ type: "input_value", name: "HZ", check: "Number" }, pinField, { type: "input_value", name: "SECS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.sound, tooltip: "Más Hz = sonido más agudo" },
 ]);
 
@@ -30,7 +30,7 @@ const BOOL = v => ({ shadow: { type: "logic_boolean", fields: { BOOL: v } } });
 // Cajas de bloques. En los retos solo se muestran las que ese reto necesita; en «Mis inventos», todas.
 const CATS = {
   luces: cat("Luces", "luces", COLORS.led, [B("led_on", { fields: { PIN: "13" } }), B("led_off", { fields: { PIN: "13" } }), B("led_toggle", { fields: { PIN: "13" } }), B("led_set", { fields: { PIN: "13" }, inputs: { STATE: BOOL("TRUE") } })]),
-  esperar: cat("Esperar", "esperar", COLORS.wait, [B("wait_sec", { inputs: { SECS: N(1) } }), B("wait_ms", { inputs: { MS: N(500) } })]),
+  esperar: cat("Esperar", "esperar", COLORS.wait, [B("wait_sec", { inputs: { SECS: N(1) } })]),
   sonido: cat("Sonido", "sonido", COLORS.sound, [B("play_tone", { fields: { PIN: "8" }, inputs: { SECS: N(0.5) } }), B("play_freq", { fields: { PIN: "8" }, inputs: { HZ: N(440), SECS: N(0.5) } })]),
   motor: cat("Motor", "motor", COLORS.motion, [B("servo_move", { fields: { PIN: "9" }, inputs: { DEG: N(90) } })]),
   sensores: cat("Sensores", "sensores", COLORS.sensor, [B("button_pressed", { fields: { PIN: "2" } }), B("is_dark"), B("light_level")]),
@@ -67,7 +67,7 @@ const v = (b, n, d = "0") => JSG.valueToCode(b, n, O.NONE) || d;
 const pin = b => JSON.stringify(b.getFieldValue("PIN"));
 JSG.forBlock.led_on = b => `await api.on(${pin(b)});\n`;
 JSG.forBlock.led_off = b => `await api.off(${pin(b)});\n`;
-JSG.forBlock.wait_sec = b => `await api.wait(${v(b, "SECS")});\n`;
+JSG.forBlock.wait_sec = b => `await api.wait((${v(b, "SECS")})${b.getFieldValue("UNIT") === "ms" ? " / 1000" : ""});\n`;
 JSG.forBlock.play_tone = b => `await api.tone(${JSON.stringify(b.getFieldValue("NOTE"))}, ${pin(b)}, ${v(b, "SECS")});\n`;
 JSG.forBlock.servo_move = b => `await api.servo(${pin(b)}, ${v(b, "DEG")});\n`;
 JSG.forBlock.button_pressed = b => [`api.btn(${pin(b)})`, O.FUNCTION_CALL];
@@ -124,7 +124,7 @@ function arduinoCode(ws) {
     switch (b.type) {
       case "led_on": outs.add(p); return `${i}digitalWrite(${p}, HIGH);   // encender\n`;
       case "led_off": outs.add(p); return `${i}digitalWrite(${p}, LOW);    // apagar\n`;
-      case "wait_sec": { const s = ex(b, "SECS"); return `${i}delay(${/^[\d.]+$/.test(s) ? Math.round(s * 1000) : s + " * 1000"});\n`; }
+      case "wait_sec": { const s = ex(b, "SECS"); if (b.getFieldValue("UNIT") === "ms") return `${i}delay(${s});\n`; return `${i}delay(${/^[\d.]+$/.test(s) ? Math.round(s * 1000) : s + " * 1000"});\n`; }
       case "play_tone": { const s = ex(b, "SECS"), ms = /^[\d.]+$/.test(s) ? Math.round(s * 1000) : s + " * 1000"; outs.add(p); return `${i}tone(${p}, ${NOTES[b.getFieldValue("NOTE")]}, ${ms});  // ${b.getFieldValue("NOTE")}\n${i}delay(${ms});\n`; }
       case "servo_move": servos.add(p); return `${i}servo${p}.write(${ex(b, "DEG")});\n`;
       case "serial_print": serial = true; return `${i}Serial.println(${ex(b, "VALUE")});\n`;

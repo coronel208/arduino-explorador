@@ -212,7 +212,8 @@ function drawStatic() {
   state.comps.forEach((c, i) => {
     const [cx, cy] = SLOTS[i], info = COMPONENTS[c.type];
     s += `<rect x="${cx - 86}" y="${cy - 76}" width="172" height="152" rx="20" fill="#fff" stroke="${WIRE[i]}" stroke-width="4"/>
-      <text x="${cx}" y="${cy + 66}" font-size="14" fill="#22313F" text-anchor="middle" ${F}>${info.name}${c.type === "led" ? " " + (c.color || "rojo") : ""} · <tspan fill="${WIRE[i]}">pin ${c.pin}</tspan></text>`;
+      <text x="${cx}" y="${cy + 66}" font-size="15" fill="#22313F" text-anchor="middle" ${F}>${info.name}${c.type === "led" ? " " + (c.color || "rojo") : ""}</text>
+      <rect x="${cx + 4}" y="${cy - 98}" width="96" height="44" rx="22" fill="${WIRE[i]}" stroke="#fff" stroke-width="3"/><text x="${cx + 52}" y="${cy - 67}" font-size="27" fill="#fff" text-anchor="middle" ${F}>pin ${c.pin}</text>`;
   });
   if (!state.comps.length) s += `<text x="780" y="280" font-size="20" fill="#5f6b76" text-anchor="middle" ${F}>${state.mode === "free" || state.exp?.pick ? "Conecta componentes abajo ⬇" : ""}</text>`;
   $("#board").innerHTML = s + `<g id="dyn"></g>`;
@@ -318,8 +319,8 @@ function updateMultiBar() {
   $("#multiCount").textContent = `${sel.size} seleccionado${sel.size === 1 ? "" : "s"}`;
 }
 function clearSel() { sel.forEach(b => { if (!b.isDisposed()) b.getSvgRoot().classList.remove("multi-sel"); }); sel.clear(); updateMultiBar(); }
-const topSel = () => [...sel].filter(b => !b.isDisposed() && ![...sel].some(o => o !== b && b.getSurroundParent() && isDesc(b, o)));
-const isDesc = (b, anc) => { for (let p = b.getParent(); p; p = p.getParent()) if (p === anc) return true; return false; };
+const topSel = () => [...sel].filter(b => !b.isDisposed() && ![...sel].some(o => o !== b && isDesc(b, o)));
+const isDesc = (b, anc) => { for (let p = b.getSurroundParent(); p; p = p.getSurroundParent()) if (p === anc) return true; return false; };
 $("#delSel").onclick = () => {
   Blockly.Events.setGroup(true);
   topSel().forEach(b => { if (b.isDeletable()) b.dispose(true, true); });
@@ -328,12 +329,16 @@ $("#delSel").onclick = () => {
 $("#dupSel").onclick = () => {
   // quita los ids de los bloques (no los de variables) para que la copia tenga ids nuevos
   const strip = o => JSON.parse(JSON.stringify(o, function (k, v) { return k === "id" && this.type ? undefined : v; }));
-  topSel().filter(b => !b.type.startsWith("arduino_")).forEach(b => {
-    const json = strip(Blockly.serialization.blocks.save(b, { addNextBlocks: false, addCoordinates: false }));
-    const xy = b.getRelativeToSurfaceXY(); json.x = xy.x + 40; json.y = xy.y + 40;
-    Blockly.serialization.blocks.append(json, ws);
-  });
-  clearSel();
+  const list = topSel().filter(b => !b.type.startsWith("arduino_")).sort((a, b) => a.getRelativeToSurfaceXY().y - b.getRelativeToSurfaceXY().y);
+  if (!list.length) return clearSel();
+  const save = b => strip(Blockly.serialization.blocks.save(b, { addNextBlocks: false, addCoordinates: false }));
+  const stmts = list.filter(b => b.previousConnection), others = list.filter(b => !b.previousConnection);
+  const xy = list[0].getRelativeToSurfaceXY(); let dy = 0;
+  Blockly.Events.setGroup(true);
+  if (stmts.length) { const root = stmts.map(save).reduceRight((nx, j) => (nx && (j.next = { block: nx }), j), null); root.x = xy.x + 260; root.y = xy.y; Blockly.serialization.blocks.append(root, ws); dy = stmts.length * 50; }
+  others.forEach((b, i) => { const j = save(b); j.x = xy.x + 260; j.y = xy.y + dy + i * 50; Blockly.serialization.blocks.append(j, ws); });
+  Blockly.Events.setGroup(false);
+  clearSel(); toast(`📄 Dupliqué ${list.length} bloque${list.length === 1 ? "" : "s"}`);
 };
 $("#clrSel").onclick = clearSel;
 addEventListener("keydown", e => {
@@ -463,11 +468,16 @@ async function checkMission() {
   const x = state.exp; if (!x) return; stop();
   let r; try { r = buildRunner(); } catch (e) { return modal("🐞 Hay un error en el código", `<p class="big-p">${esc(e.message)}</p>`); }
   if (r.empty) return modal("🤔 Aún no hay programa", "<p class='big-p'>Escribe tu programa y luego comprueba.</p>");
-  const env = testEnv(x.test);
-  try { await r.run(env); } catch (e) { if (e !== env.DONE) { console.error(e); return modal("🔧 Algo no funcionó", "<p class='big-p'>Revisa que todos los bloques estén completos o que el código no tenga errores.</p>"); } }
   const ctx = { ws: x.mode === "blocks" ? ws : null, src: curSrc() };
   const need = x.comps.filter(n => !state.comps.some(c => c.type === n.type && c.pin === n.pin));
-  const res = [...(x.pick ? [[!need.length, "Conectaste los componentes correctos", "Te falta conectar: " + need.map(n => `${COMPONENTS[n.type].name} en pin ${n.pin}`).join(", ")]] : []), ...x.check(env.ev, ctx)];
+  const attempt = async test => { const env = testEnv(test); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; } return { env, res: [...(x.pick ? [[!need.length, "Conectaste los componentes correctos", "Te falta conectar: " + need.map(n => `${COMPONENTS[n.type].name} en pin ${n.pin}`).join(", ")]] : []), ...x.check(env.ev, ctx)] }; };
+  let A;
+  try {
+    A = await attempt(x.test);
+    // si usó esperas o notas largas, se prueba otra vez con más tiempo (solo retos sin botón ni oscuridad programados)
+    if (A.res.some(q => !q[0]) && !x.test.btn && !x.test.dark) { const B = await attempt({ ...x.test, time: x.test.time * 5 }); if (B.res.filter(q => q[0]).length > A.res.filter(q => q[0]).length) A = B; }
+  } catch (e) { console.error(e); return modal("🔧 Algo no funcionó", "<p class='big-p'>Revisa que todos los bloques estén completos o que el código no tenga errores.</p>"); }
+  const env = A.env, res = A.res;
   const ok = res.filter(q => q[0]).length, all = ok === res.length, ex = all && x.extra(env.ev, ctx);
   const wasGold = gold(x.id), wasBlue = blue(x.id);
   if (all) { award(x.id, "g"); state.lastCheckOk = x.id; }
@@ -478,7 +488,7 @@ async function checkMission() {
   say(all ? (ex ? "¡Increíble! ⭐ + 💙 ¡Coleccionaste las dos estrellas!" : "¡Reto cumplido! ⭐ ¿Te animas al reto extra por la 💙?") : `Vas bien: ${ok} de ${res.length}. Lee las pistas 💡.`);
   renderLabbar();
   const next = EXPERIMENTS[EXPERIMENTS.indexOf(x) + 1];
-  modal(all ? (ex ? "💙 ¡Dos estrellas!" : "⭐ ¡Lo lograste!") : "🔍 Casi lo tienes", body, all && next && levelOpen(next.level) ? [["Siguiente reto →", "go", () => openMission(next.id)]] : []);
+  modal(all ? (ex ? "💙 ¡Dos estrellas!" : "⭐ ¡Lo lograste!") : "🔍 Casi lo tienes", body, all && next && levelOpen(next.level) && $("#tour").hidden ? [["Siguiente reto →", "go", () => openMission(next.id)]] : []);
 }
 
 /* ======================= Laboratorio ======================= */
@@ -507,7 +517,7 @@ function openMission(id, fresh, quiet) {
   $("#console").hidden = !showConsole();
   renderLabbar(); renderCompTools(); drawStatic();
   say(`${x.icon} ${x.title}. ${x.guided ? "Toca 📋 Pasos si necesitas ayuda." : "Este reto es sin pasos: ¡confío en ti! 💪"}`);
-  if (!quiet) { const q = missionIntros(x); if (q.length) setTimeout(() => runQueue(q), 250); }
+  if (!quiet) { const q = missionIntros(x); setTimeout(() => gold(x.id) ? runQueue(q) : missionCard(x, () => runQueue(q)), 250); }
 }
 function renderLabbar() {
   if (state.mode === "experiments") {
@@ -537,6 +547,17 @@ function renderLabbar() {
     $("#impInv").onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(d.comps)) throw 0; d.id = "inv" + Date.now(); openInvento(d); toast("Invento importado 🎉"); } catch { toast("Ese archivo no es un invento válido"); } };
     $("#delInv").onclick = () => modal("🗑️ ¿Eliminar este invento?", "<p class='big-p'>Se borrará de tus inventos guardados.</p>", [["Eliminar", "stop", () => { store.set("inventos", store.get("inventos", []).filter(z => z.id !== state.invento.id)); openInvento(newInvento()); }]]);
   }
+}
+function goldList(x) {
+  let l = []; try { l = x.check([], { ws, src: "" }).map(q => q[1]); } catch {}
+  return [...(x.pick ? ["Conectar: " + x.comps.map(n => `${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""} en pin ${n.pin}`).join(", ")] : []), ...l];
+}
+function missionCard(x, then) {
+  if (!$("#tour").hidden) return;
+  modal(`${x.icon} Reto ${EXPERIMENTS.indexOf(x) + 1}: ${x.title}`, `<div class="mcard"><p class="big-p">${x.goal}</p><div class="stars-need">
+    <div class="need-box g"><b>⭐ Para ganar la estrella:</b><ul>${goldList(x).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+    <div class="need-box b"><b>💙 Estrella azul (reto extra):</b> ${x.extraText}<br><small>Primero gana la ⭐, luego haz el extra y vuelve a tocar ✅ Comprobar.</small></div></div>
+    <p>${x.guided ? "Si te pierdes, toca 📋 Pasos." : "Este reto es sin pasos: ¡confío en ti! 💪 (hay 💡 Pistas)"}</p></div>`, [["¡Vamos! 🚀", "go", then]]);
 }
 function showSteps() {
   const x = state.exp;
@@ -579,6 +600,7 @@ function renderCompTools() {
 
 /* ======================= Modal ======================= */
 function modal(title, html, actions = []) {
+  if (window.Blockly) { try { Blockly.hideChaff(); Blockly.WidgetDiv.hide(); Blockly.DropDownDiv.hideWithoutAnimation(); } catch {} }
   $("#mTitle").textContent = title; $("#mBody").innerHTML = html;
   $("#mActions").innerHTML = actions.map((a, i) => `<button class="btn ${a[1]}" data-i="${i}">${a[0]}</button>`).join("") + `<button class="btn ghost" data-i="close">Cerrar</button>`;
   $("#mActions").onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; $("#modal").hidden = true; if (i !== "close") actions[+i][2](); };
@@ -592,12 +614,15 @@ const WAITS = {
   hasWait1: () => { const l = loopBlocks(), i = l.findIndex(b => b.type === "led_on"); return i >= 0 && l[i + 1]?.type === "wait_sec"; },
   hasOff: () => loopBlocks().some(b => b.type === "led_off" && b.getFieldValue("PIN") === "13"),
   blinkDone: () => loopBlocks().map(b => b.type).join() === "led_on,wait_sec,led_off,wait_sec",
-  running: () => state.running, checkedOk: () => state.lastCheckOk === "blink",
-  stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink"),
+  running: () => state.running, checkedOk: () => state.lastCheckOk === "blink" && $("#modal").hidden,
+  fast1: () => loopBlocks().filter(b => b.type === "wait_sec").some(waitFast),
+  fast2: () => { const w = loopBlocks().filter(b => b.type === "wait_sec"); return w.length >= 2 && w.every(waitFast); },
+  stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink") && $("#modal").hidden,
   hasBuzzer8: () => state.comps.some(c => c.type === "buzzer" && c.pin === "8"), hasLed12: () => state.comps.some(c => c.type === "led" && c.pin === "12"),
 };
-const WAIT_MSG = { hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar y logra todo en verde",
-  stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Cambia las esperas a 0.2 y toca ✅ Comprobar",
+const waitFast = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return b.getFieldValue("UNIT") === "ms" ? n <= 250 : n <= 0.25; };
+const WAIT_MSG = { fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar, mira tus resultados y cierra la ventana",
+  stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar, mira tu 💙 y cierra la ventana",
   hasBuzzer8: "Conecta un zumbador en el pin 8", hasLed12: "Conecta un LED en el pin 12" };
 const tour = { key: null, i: 0, seen: new Set(), timer: null, poll: null };
 const tourDef = k => k.startsWith("lesson:") ? LESSONS[k.slice(7)]
@@ -621,8 +646,9 @@ function startTour(key) {
   document.body.classList.add("touring"); $("#modal").hidden = true;
   $("#tour").hidden = false; setTimeout(renderTour, 150);
 }
+const targetEl = s => s.target?.startsWith("@wait") ? loopBlocks().filter(b => b.type === "wait_sec")[+s.target.slice(5)]?.getSvgRoot() : s.target && $(s.target);
 function renderTour() {
-  const t = tourDef(tour.key), s = t.steps[tour.i], last = tour.i === t.steps.length - 1, el = s.target && $(s.target);
+  const t = tourDef(tour.key), s = t.steps[tour.i], last = tour.i === t.steps.length - 1, el = targetEl(s);
   clearInterval(tour.timer); clearInterval(tour.poll);
   $("#tour").classList.toggle("blocking", !s.wait);
   $("#tourPop").classList.toggle("big", !el);
@@ -633,14 +659,20 @@ function renderTour() {
   $("#tourDots").innerHTML = t.steps.map((_, k) => `<span class="${k === tour.i ? "on" : tour.seen.has(k) ? "seen" : ""}"></span>`).join("");
   $("#tourPrev").style.visibility = tour.i ? "visible" : "hidden";
   if (el) { if (state.view !== "lab") el.scrollIntoView({ block: "center" }); if (s.target.startsWith(".hotspot")) renderArduino(el.dataset.part); }
-  placeTour();
+  placeTour(); setTimeout(placeTour, 250); setTimeout(placeTour, 700);
   const next = $("#tourNext"), label = last ? "¡Entendido! 🎉" : "Siguiente →";
   // La primera vez es obligatorio; si ya lo viste, puedes avanzar libre o cerrar.
   const repeat = toursDone().includes(tour.key);
   $("#tourClose").hidden = !repeat;
   if (repeat) { next.disabled = false; next.textContent = label; tour.seen.add(tour.i); }
   else if (s.wait) {
-    const upd = () => { const ok = WAITS[s.wait](); next.disabled = !ok; next.textContent = ok ? "¡Bien hecho! Siguiente →" : "Hazlo para seguir…"; if (ok) tour.seen.add(tour.i); };
+    // cuando lo logra, el paso avanza solo
+    const i0 = tour.i, k0 = tour.key, wasOk = WAITS[s.wait]();
+    const upd = () => {
+      const ok = WAITS[s.wait](); next.disabled = !ok; next.textContent = ok ? "¡Bien hecho! Siguiente →" : "Hazlo para seguir…"; if (ok) tour.seen.add(tour.i);
+      if (ok && !wasOk) { clearInterval(tour.poll); next.textContent = "¡Bien hecho! ✅"; setTimeout(() => { if (tour.i === i0 && tour.key === k0 && !$("#tour").hidden) $("#tourNext").click(); }, 900); }
+      else placeTour();
+    };
     upd(); tour.poll = setInterval(upd, 400);
   } else if (tour.seen.has(tour.i)) { next.disabled = false; next.textContent = label; }
   else {
@@ -650,7 +682,7 @@ function renderTour() {
 }
 function placeTour() {
   if ($("#tour").hidden) return;
-  const s = tourDef(tour.key).steps[tour.i], el = s.target && $(s.target), pop = $("#tourPop"), spot = $("#tourSpot");
+  const s = tourDef(tour.key).steps[tour.i], el = targetEl(s), pop = $("#tourPop"), spot = $("#tourSpot");
   if (!el) { spot.classList.add("none"); pop.style.left = (innerWidth - pop.offsetWidth) / 2 + "px"; pop.style.top = Math.max(12, (innerHeight - pop.offsetHeight) / 2) + "px"; return; }
   const r = el.getBoundingClientRect(), pad = 8; spot.classList.remove("none");
   Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
@@ -689,6 +721,10 @@ $("#tourClose").onclick = () => {
 document.addEventListener("keydown", e => { if (!$("#tour").hidden && e.key === "Escape") e.preventDefault(); });
 $("#helpBtn").onclick = () => startTour(toursDone().includes("board") ? "sim" : "board");
 
+/* ---------- Ocultar el menú de arriba ---------- */
+function setTopHidden(h) { document.body.classList.toggle("top-hidden", h); $("#topToggle").textContent = h ? "⬇ Menú" : "⬆ Menú"; store.set("topHidden", h); setTimeout(() => { refreshEditors(); placeTour(); }, 50); }
+$("#topToggle").onclick = () => setTopHidden(!document.body.classList.contains("top-hidden"));
+if (store.get("topHidden", false)) setTopHidden(true);
 /* ======================= Arranque ======================= */
 window.refreshAfterSync = () => {
   if (!$("#tour").hidden) return;

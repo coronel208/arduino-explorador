@@ -7,3 +7,12 @@
 - Google Auth activo, Firestore creado y reglas desplegadas.
 - Cajas de bloques por reto (CATS en blocks.js, cats en cada reto), más bloques (cambiar LED, poner LED, ms, Hz, mientras, contar, módulo, redondear), presentación de cada caja nueva (CAT_INTRO), primer experimento con Chispi que enseña todo el laboratorio, tutoriales de conectar (reto 3) y del editor (reto 11). Camino: 2 pasos. Claves de guardado: arduinoKids4.
 - Falta: versión para celular; unir la rama a main.
+
+## v4.1 (rama claude/paginas-separadas)
+- Bloque «esperar» único con unidad (segundos/milisegundos); wait_ms queda solo por compatibilidad.
+- Cajas se colorean al pasar el mouse. Menú superior ocultable (⬆ Menú). Pin grande en cada componente.
+- Tour: pasos con acción avanzan solos; estrella azul guiada paso a paso (@wait0/@wait1); espera a cerrar resultados.
+- Tarjeta de reto al empezar cada reto sin ⭐ (qué lograr para ⭐ y 💙).
+- Duplicar con SHIFT copia todos los seleccionados como pila. Modales cierran menús de Blockly abiertos.
+- Comprobar reintenta con 5× tiempo si falla (esperas/notas largas). Servo: check «gira de un lado a otro» (antes chocaba con el extra).
+- Pendiente: versión móvil; decidir si algún nivel deja elegir pines libremente.

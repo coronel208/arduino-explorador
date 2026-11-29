@@ -246,3 +246,12 @@ pre.code i{font-style:normal}.t-k{color:#FF8FB1}.t-f{color:#6FD3FF}.t-s{color:#F
 .free-tools select{max-width:160px}
 body{overflow-x:hidden}
 #view-lab{grid-template-columns:minmax(0,1fr)}.mission-pick{min-width:0}.mission-pick select{max-width:260px}
+
+/* v4: color al pasar el mouse, menú ocultable, tarjeta de reto */
+.blocklyTreeRow.row-luces:hover{background:#3FAE49!important}.blocklyTreeRow.row-esperar:hover{background:#8E6CEF!important}.blocklyTreeRow.row-sonido:hover{background:#E5559A!important}.blocklyTreeRow.row-motor:hover{background:#3B7DD8!important}.blocklyTreeRow.row-sensores:hover{background:#F29E26!important}.blocklyTreeRow.row-ciclos:hover{background:#B354C9!important}.blocklyTreeRow.row-decisiones:hover{background:#00A3AD!important}.blocklyTreeRow.row-numeros:hover{background:#5C6BC0!important}.blocklyTreeRow.row-variables:hover{background:#FF6B57!important}.blocklyTreeRow.row-consola:hover{background:#7A5C3E!important}
+.blocklyTreeRow.cat-row:hover .blocklyTreeLabel{color:#fff!important}.blocklyTreeRow.cat-row:hover .cat-ic{background:#ffffff40}
+body.top-hidden{--top:0px}body.top-hidden .topbar{display:none}
+.top-toggle{flex:none}
+.mcard .stars-need{display:grid;gap:10px;margin-top:10px}.mcard .need-box{border-radius:16px;padding:12px 14px}
+.mcard .need-box.g{background:#FFF6D6;border:2px solid #FFC93C}.mcard .need-box.b{background:#E6F0FF;border:2px solid #3B7DD8}
+.mcard .need-box ul{margin:6px 0 0 18px;padding:0}.mcard .need-box li{margin:3px 0;font-weight:700}
