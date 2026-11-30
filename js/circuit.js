@@ -154,6 +154,13 @@ function wireRoute(a, b, k, off = 0, offX = 0) {
   else { const m = Math.abs(a.y - b.y) < 2 ? a.y - 12 - (k % 4) * 4 + off : (a.y + b.y) / 2 + ((k % 4) - 1.5) * 4 + off; pts = [a, { x: a.x, y: m }, { x: b.x, y: m }, b]; }
   return pts.filter((p, i) => !i || Math.abs(p.x - pts[i - 1].x) + Math.abs(p.y - pts[i - 1].y) > .5);
 }
+// Cable acomodado a mano: guarda sus esquinas; las puntas se reajustan para seguir en 90° si se mueve algo
+function manualPts(a, b, w) {
+  const m = w.pts.map(p => ({ ...p })); if (!m.length) return [a, b];
+  if (w.v0) m[0].x = a.x; else m[0].y = a.y;
+  const l = m[m.length - 1]; if (w.v1) l.x = b.x; else l.y = b.y;
+  return [a, ...m, b];
+}
 const ptsPath = pts => "M" + pts.map(p => `${Math.round(p.x * 10) / 10} ${Math.round(p.y * 10) / 10}`).join(" L");
 const wirePts = [];
 const wirePath = (a, b) => `M${a.x} ${a.y} L${b.x} ${b.y}`;
@@ -162,7 +169,7 @@ function drawWires() {
   const P = state.circ.P, ed = editing();
   let s = state.wires.map((w, i) => {
     const a = P[w.a], b = P[w.b]; if (!a || !b) return "";
-    const pts = wireRoute(a, b, i, w.off || 0, w.offX || 0), d = ptsPath(pts), on = selWire === i; wirePts[i] = pts;
+    const pts = w.pts ? manualPts(a, b, w) : wireRoute(a, b, i, w.off || 0, w.offX || 0), d = ptsPath(pts), on = selWire === i; wirePts[i] = pts;
     return `<g data-w="${i}" class="wire${on ? " sel" : ""}"><path d="${d}" fill="none" stroke="${on ? "#3B7DD8" : "#0004"}" stroke-width="${on ? 12 : 8.5}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${w.color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><circle cx="${a.x}" cy="${a.y}" r="4.5" fill="${w.color}" stroke="#fff" stroke-width="1.5"/><circle cx="${b.x}" cy="${b.y}" r="4.5" fill="${w.color}" stroke="#fff" stroke-width="1.5"/></g>`;
   }).join("");
@@ -171,6 +178,7 @@ function drawWires() {
     if (!seg) { g.innerHTML = s; return; }
     const mx = (seg[0].x + seg[1].x) / 2, my = (seg[0].y + seg[1].y) / 2 - 22;
     s += WIRE_COLS.concat(["#2b2b2b", "#E24B4A"]).map((col, j) => `<circle data-wcol="${col}" cx="${mx + 30 + j * 26}" cy="${my}" r="10" fill="${col}" stroke="${state.wires[selWire].color === col ? "#22313F" : "#fff"}" stroke-width="3" style="cursor:pointer"/>`).join("");
+    if (state.wires[selWire].pts) s += `<g data-wauto="1" style="cursor:pointer"><circle cx="${mx - 40}" cy="${my}" r="14" fill="#fff" stroke="#3B7DD8" stroke-width="3"/><text x="${mx - 40}" y="${my + 6}" font-size="16" fill="#3B7DD8" text-anchor="middle" ${F}>↺</text><title>Ordenar solo</title></g>`;
     s += `<g data-wdel="${selWire}" style="cursor:pointer">`;
     s += `<circle cx="${mx}" cy="${my}" r="16" fill="#E24B4A" stroke="#fff" stroke-width="3"/><text x="${mx}" y="${my + 6}" font-size="17" fill="#fff" text-anchor="middle" ${F}>✖</text></g>`;
   }
@@ -196,6 +204,17 @@ function showWhy(id) {
   const info = COMPONENTS[c.type], prob = state.circ?.info[id] || [], w = state.circ?.warn[id];
   modal(`${info.icon} ${info.name}`, (prob.length ? `<p class="big-p">Todavía no funciona porque:</p><ul class="result">${prob.map(p => `<li class="bad">❌ ${esc(p[0].toUpperCase() + p.slice(1))}.</li>`).join("")}</ul>` : `<p class="big-p">✅ Está conectado al <b>pin ${c.pin}</b>.</p>`)
     + (w ? `<div class="clue">⚠ ${w}</div>` : "") + `<p class="howto">🔌 <b>Cómo se conecta:</b> ${COMP_HOWTO[c.type] || ""}</p>`, [["❓ Ver la clase", "yellow", () => startTour("lesson:comp_" + c.type)]]);
+}
+// Al empezar a arrastrar un tramo, el cable pasa a "acomodado a mano". Si el tramo toca una punta,
+// se le agrega un codo corto para que la punta siga en su lugar y todo quede en 90°
+function prepWireDrag(wd) {
+  const o = wd.o, full = wd.pts.map(q => ({ ...q })); let j = wd.best;
+  if (full.length < 3) { wd.ready = true; wd.j = -9; return; }
+  const stub = (from, to) => { const L = Math.min(14, Math.hypot(to.x - from.x, to.y - from.y) / 3); return { x: from.x + Math.sign(to.x - from.x) * L, y: from.y + Math.sign(to.y - from.y) * L }; };
+  if (j === full.length - 2) { const q = stub(full[j + 1], full[j]); full.splice(j + 1, 0, q, { ...q }); }
+  if (j === 0) { const q = stub(full[0], full[1]); full.splice(1, 0, q, { ...q }); j = 2; }
+  o.pts = full.slice(1, -1); o.v0 = Math.abs(full[0].x - full[1].x) < 1; o.v1 = Math.abs(full.at(-1).x - full.at(-2).x) < 1; delete o.off; delete o.offX;
+  Object.assign(wd, { ready: true, j: j - 1, vert: Math.abs(full[j].x - full[j + 1].x) < 1, orig: o.pts.map(q => ({ ...q })) });
 }
 function deleteWire(i) { state.wires.splice(i, 1); selWire = null; afterCircuitChange(); }
 function afterCircuitChange() { drawStatic(); renderCompTools(); saveCurrent(); }
@@ -238,6 +257,7 @@ function initCircuit() {
     const why = t.closest("[data-why]");
     if (why && !wireTmp) { showWhy(why.dataset.why); e.stopImmediatePropagation(); return; }
     if (ed) {
+      if (t.closest("[data-wauto]") && selWire !== null) { const o = state.wires[selWire]; delete o.pts; delete o.v0; delete o.v1; afterCircuitChange(); e.stopImmediatePropagation(); return; }
       const wc = t.closest("[data-wcol]");
       if (wc && selWire !== null) { state.wires[selWire].color = wc.dataset.wcol; afterCircuitChange(); e.stopImmediatePropagation(); return; }
       const cc = t.closest("[data-ccol]");
@@ -250,8 +270,7 @@ function initCircuit() {
       const w = t.closest("[data-w]");
       if (w) { selWire = +w.dataset.w; selComp = null; const p = svgPt(e), o = state.wires[selWire]; const pts = wirePts[selWire] || [];
         let best = 0, bd = 1e9; pts.slice(1).forEach((q, j) => { const a = pts[j], h = Math.abs(a.y - q.y) < 1, d = h ? Math.abs(p.y - a.y) + Math.max(0, Math.min(a.x, q.x) - p.x, p.x - Math.max(a.x, q.x)) : Math.abs(p.x - a.x) + Math.max(0, Math.min(a.y, q.y) - p.y, p.y - Math.max(a.y, q.y)); if (d < bd) { bd = d; best = j; } });
-        const vert = pts[best] && Math.abs(pts[best].x - pts[best + 1].x) < 1 && best > 0 && best < pts.length - 2;
-        wdrag = { o, vert, x0: p.x, y0: p.y, off0: o.off || 0, offX0: o.offX || 0 }; drawStatic(); e.stopImmediatePropagation(); return; }
+        wdrag = { o, pts, best, x0: p.x, y0: p.y, ready: false }; drawStatic(); e.stopImmediatePropagation(); return; }
       if (!t.closest("[data-drag]") && (selWire !== null || selComp !== null)) { selWire = null; selComp = null; drawStatic(); }
     }
     if (t.closest("[data-drag],[data-press],[data-light]")) return;
@@ -259,7 +278,9 @@ function initCircuit() {
     act = { sx: e.clientX, sy: e.clientY, v: { ...(state.vb || state.vbNow) } };
   });
   addEventListener("pointermove", e => {
-    if (wdrag) { const p = svgPt(e); if (wdrag.vert) wdrag.o.offX = Math.round((wdrag.offX0 + p.x - wdrag.x0) / 3) * 3; else wdrag.o.off = Math.round((wdrag.off0 + p.y - wdrag.y0) / 3) * 3; drawWires(); }
+    if (wdrag && !wdrag.ready) { const p = svgPt(e); if (Math.hypot(p.x - wdrag.x0, p.y - wdrag.y0) > 4) prepWireDrag(wdrag); }
+    if (wdrag && wdrag.ready && wdrag.orig) { const p = svgPt(e), { j, orig, vert } = wdrag, d = Math.round(((vert ? p.x - wdrag.x0 : p.y - wdrag.y0)) / 3) * 3;
+      [j, j + 1].forEach(k => { if (wdrag.o.pts[k]) wdrag.o.pts[k] = vert ? { ...orig[k], x: orig[k].x + d } : { ...orig[k], y: orig[k].y + d }; }); drawWires(); }
     if (wireTmp) { const p = svgPt(e); wireTmp.x = p.x; wireTmp.y = p.y; if (Math.hypot(e.clientX - wireTmp.sx, e.clientY - wireTmp.sy) > 6) wireTmp.moved = true; drawWires(); }
     if (act) {
       const r = sv.getBoundingClientRect(), k = Math.max(act.v.w / r.width, act.v.h / r.height);

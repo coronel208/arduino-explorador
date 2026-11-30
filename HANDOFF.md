@@ -40,3 +40,4 @@
 - Resistencia (LEGS.resistor, une sus patas; aviso warn si el LED no tiene). Colores de cable y LED al seleccionar. Etiqueta clicable (showWhy). Boton con animacion sin texto. Editar abre con codigo cerrado. Cables: tramo vertical de la derecha movible (offX).
 - Evaluacion: solo se pide que funcione; las revisiones de 'como' (HOW_RE) pasan al reto extra.
 - Revertido: los retos que piden ciclo/variable/for/random lo exigen para la estrella (decision del usuario).
+- Cables acomodados a mano: cualquier tramo se arrastra (w.pts, v0/v1; codo corto en las puntas); boton ↺ vuelve al orden automatico.
