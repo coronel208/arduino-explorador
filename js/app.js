@@ -205,7 +205,50 @@ function compArt(c, cx, cy, interactive = true) {
   return "";
 }
 
+// Protoboard: tabla con huecos; cada columna de 5 (a-e) está unida, las filas + y − van a lo largo
+const useBB = () => state.mode === "free" ? !!state.invento?.bb : !!state.exp?.bb;
+const bbX = c => 46 + c * 18, bbSnap = x => bbX(Math.round((x - 46) / 18));
+const bbPos = i => { const X = 110 + i * 156; return { X, Y: 548, L: bbSnap(X - 12), R: bbSnap(X + 12) }; };
+function bbArt() {
+  const hole = (x, y) => `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1" fill="#6b6459"/>`;
+  let s = `<rect x="20" y="600" width="960" height="340" rx="14" fill="#F4F1EA" stroke="#d4cdbd" stroke-width="3"/><rect x="30" y="760" width="940" height="20" rx="4" fill="#e3dccd"/>`;
+  [[620, "#E24B4A", "+"], [638, "#3B7DD8", "−"], [902, "#E24B4A", "+"], [920, "#3B7DD8", "−"]].forEach(([y, c, t]) => {
+    const ly = t === "+" ? y - 9 : y + 9;
+    s += `<line x1="40" y1="${ly}" x2="960" y2="${ly}" stroke="${c}" stroke-width="3"/><text x="966" y="${y + 6}" font-size="18" fill="${c}" ${F}>${t}</text>`;
+    for (let c2 = 0; c2 < 51; c2++) if (c2 % 6 !== 5) s += hole(bbX(c2), y);
+  });
+  [...[676, 694, 712, 730, 748].map((y, i) => [y, "abcde"[i]]), ...[792, 810, 828, 846, 864].map((y, i) => [y, "fghij"[i]])].forEach(([y, l]) => {
+    s += `<text x="30" y="${y + 4}" font-size="11" fill="#9a917f" text-anchor="middle" ${F}>${l}</text>`;
+    for (let c2 = 0; c2 < 51; c2++) s += hole(bbX(c2), y);
+  });
+  return s;
+}
+function bbStatic() {
+  let s = `<defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>` + bbArt();
+  state.comps.forEach((c, i) => { const { L, R } = bbPos(i); [L, R].forEach(x => s += `<rect x="${x - 8}" y="664" width="16" height="96" rx="7" fill="#5BC85B33" stroke="#5BC85B" stroke-width="2"/>`); });
+  s += boardArt();
+  const wire = (d, col, w = 6.5) => `<path d="${d}" fill="none" stroke="#0003" stroke-width="${w + 3}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  if (state.comps.length) s += wire("M290 451 C290 580 46 570 46 638", "#2b2b2b") + `<text x="300" y="490" font-size="14" fill="#2b2b2b" ${F}>GND → fila −</text>`;
+  state.comps.forEach((c, i) => {
+    const { X, Y, L, R } = bbPos(i), p = pinPos[c.pin], info = COMPONENTS[c.type]; if (!p) return;
+    [L, R].forEach(x => s += `<line x1="${x}" y1="${Y + 30}" x2="${x}" y2="676" stroke="#A8B0B8" stroke-width="3" stroke-linecap="round"/>`);
+    s += wire(`M${R} 730 C${R + 30} 728 ${R + 30} 646 ${R + 18} 638`, "#2b2b2b", 4);
+    s += wire(p.y < 300 ? `M${p.x} ${p.y} C${p.x} 14 592 14 592 300 S${L} 600 ${L} 712` : `M${p.x} ${p.y} C${p.x} 580 ${L} 590 ${L} 712`, WIRE[i]);
+    s += `<circle cx="${L}" cy="712" r="6" fill="${WIRE[i]}" stroke="#fff" stroke-width="2"/><circle cx="${p.x}" cy="${p.y}" r="7" fill="${WIRE[i]}" stroke="#fff" stroke-width="2"/>
+      <rect x="${X - 66}" y="806" width="132" height="44" rx="22" fill="${WIRE[i]}" stroke="#fff" stroke-width="3"/><text x="${X}" y="836" font-size="24" fill="#fff" text-anchor="middle" ${F}>${info.icon} pin ${c.pin}</text>`;
+  });
+  s += `<rect x="604" y="24" width="376" height="436" rx="22" fill="#fff" opacity=".92" stroke="#d4cdbd" stroke-width="2"/>
+    <text x="626" y="68" font-size="28" fill="#22313F" ${F}>🔲 Protoboard</text>`;
+  ["🟩 Los 5 huecos de cada columna", "    verde están unidos por dentro.", "🔌 El cable del pin y una pata", "    del componente van en la", "    misma columna.", "➖ La otra pata va a la fila", "    azul (−), que va al GND.", "🕳️ La raya del medio separa", "    arriba y abajo."]
+    .forEach((t, k) => s += `<text x="626" y="${112 + k * 36}" font-size="20" fill="#3d4a57" ${F}>${t}</text>`);
+  if (!state.comps.length) s += `<text x="500" y="560" font-size="26" fill="#5f6b76" text-anchor="middle" ${F}>Conecta tus componentes abajo ⬇ y aparecerán en la protoboard</text>`;
+  $("#board").setAttribute("viewBox", "0 0 1000 950");
+  $("#board").innerHTML = s + `<g id="dyn"></g>`;
+  drawDyn();
+}
 function drawStatic() {
+  if (useBB()) return bbStatic();
+  $("#board").setAttribute("viewBox", "0 0 1000 560");
   let s = `<defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
   state.comps.forEach((c, i) => {
     const [cx, cy] = SLOTS[i], p = pinPos[c.pin]; if (!p) return;
@@ -230,7 +273,11 @@ function drawDyn() {
   Object.entries(state.pins).forEach(([p, v]) => { const q = pinPos[p]; if (v && q) s += `<circle cx="${q.x}" cy="${q.y}" r="12" fill="#FFE66B" opacity=".7" filter="url(#blur)"/><rect x="${q.x - 4}" y="${q.y - 4}" width="8" height="8" fill="#FFF3A6"/>`; });
   if (state.pins["13"]) s += `<circle cx="234" cy="172" r="16" fill="#FFD24A" opacity=".8" filter="url(#blur)"/><rect x="226" y="168" width="16" height="8" rx="2" fill="#FFF3A6"/>`;
   if (state.running) s += `<rect x="226" y="186" width="16" height="8" rx="2" fill="#FFE66B" class="blink-tx"/>`;
-  state.comps.forEach((c, i) => {
+  if (useBB()) state.comps.forEach((c, i) => {
+    const { X, Y } = bbPos(i), col = LED_COLORS[c.color] || LED_COLORS.rojo;
+    s += `<g transform="translate(${X} ${Y}) scale(.7) translate(${-X} ${-Y})">${c.type === "led" && state.pins[c.pin] ? `<g class="led-rays">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${X}" y1="${Y - 50}" x2="${X}" y2="${Y - 66}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${X} ${Y - 24})"/>`).join("")}</g>` : ""}${compArt(c, X, Y)}</g>`;
+  });
+  else state.comps.forEach((c, i) => {
     const [cx, cy] = SLOTS[i];
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<rect x="${cx - 84}" y="${cy - 74}" width="168" height="148" rx="18" fill="#1a1550" opacity=".18"/>`;
     if (c.type === "led" && state.pins[c.pin]) {
@@ -516,17 +563,18 @@ async function checkMission() {
   const ok = res.filter(q => q[0]).length, all = ok === res.length, ex = all && x.extra(env.ev, ctx);
   const fails = state.fails = { ...(state.fails || {}), [x.id]: all ? 0 : ((state.fails || {})[x.id] || 0) + 1 };
   const clue = !all && fails[x.id] >= 2 ? diagnose(x, res) : "";
-  const wasGold = gold(x.id), wasBlue = blue(x.id);
-  if (all) { award(x.id, "g"); state.lastCheckOk = x.id; }
-  if (ex) award(x.id, "b");
-  const body = `<div class="score">${all ? `<span class="st g ${wasGold ? "" : "new"}">★</span>` : `<span class="st off">★</span>`}${ex || blue(x.id) ? `<span class="st b ${ex && !wasBlue ? "new" : ""}">★</span>` : `<span class="st off">★</span>`}</div>
+  const wasGold = gold(x.id), wasBlue = blue(x.id), sol = !!store.get("solSeen", {})[x.id];
+  if (all && !sol) { award(x.id, "g"); state.lastCheckOk = x.id; }
+  if (ex && !sol) award(x.id, "b");
+  const body = `${sol ? `<div class="clue">👀 <b>Viste la solución</b>, así que esta vez no hay estrellas. Toca 🔄 para empezar de nuevo y hazlo tú solo: ¡así ganas la ⭐ y la 💙!</div>` : ""}<div class="score">${all && !sol ? `<span class="st g ${wasGold ? "" : "new"}">★</span>` : `<span class="st off">★</span>`}${(ex && !sol) || blue(x.id) ? `<span class="st b ${ex && !wasBlue ? "new" : ""}">★</span>` : `<span class="st off">★</span>`}</div>
     ${clue ? `<div class="clue">🔎 <b>Chispi encontró dónde está el problema:</b><br>${clue}</div>` : ""}
     <ul class="result">${res.map(([good, msg, hint]) => `<li class="${good ? "ok" : "bad"}">${good ? "✅" : "❌"} ${msg}${good ? "" : `<small>💡 ${hint}</small>`}</li>`).join("")}
     ${all ? `<li class="${ex ? "blue" : "extra"}">${ex ? "💙" : "⬜"} <b>Reto extra:</b> ${x.extraText}${ex ? "<small>¡Ganaste la estrella azul!</small>" : "<small>Hazlo y vuelve a comprobar para ganar la 💙</small>"}</li>` : ""}</ul>`;
-  say(all ? (ex ? "¡Increíble! ⭐ + 💙 ¡Coleccionaste las dos estrellas!" : "¡Reto cumplido! ⭐ ¿Te animas al reto extra por la 💙?") : `Vas bien: ${ok} de ${res.length}. Lee las pistas 💡.`);
+  if (sol) say("Funciona, pero viste la solución 👀. Empieza de nuevo con 🔄 y hazlo tú para ganar las estrellas.");
+  else say(all ? (ex ? "¡Increíble! ⭐ + 💙 ¡Coleccionaste las dos estrellas!" : "¡Reto cumplido! ⭐ ¿Te animas al reto extra por la 💙?") : `Vas bien: ${ok} de ${res.length}. Lee las pistas 💡.`);
   renderLabbar();
   const next = EXPERIMENTS[EXPERIMENTS.indexOf(x) + 1];
-  modal(all ? (ex ? "💙 ¡Dos estrellas!" : "⭐ ¡Lo lograste!") : "🔍 Casi lo tienes", body, all && next && levelOpen(next.level) && $("#tour").hidden ? [["Siguiente reto →", "go", () => openMission(next.id)]] : []);
+  modal(sol ? "👀 Viste la solución" : all ? (ex ? "💙 ¡Dos estrellas!" : "⭐ ¡Lo lograste!") : "🔍 Casi lo tienes", body, all && next && levelOpen(next.level) && $("#tour").hidden ? [["Siguiente reto →", "go", () => openMission(next.id)]] : []);
 }
 
 /* ======================= Laboratorio ======================= */
@@ -546,6 +594,7 @@ function openMission(id, fresh, quiet) {
   if (!levelOpen(x.level)) { toast(`Consigue ${UNLOCK_PER_LEVEL} ⭐ del nivel ${x.level - 1} primero 🔒`); x = EXPERIMENTS.find(e => levelOpen(e.level) && !gold(e.id)) || EXPERIMENTS[0]; }
   state.mode = "experiments"; $$(".mode-switch button").forEach(b => b.classList.toggle("on", b.dataset.mode === "experiments"));
   resetSim(); state.exp = x; state.invento = null; store.set("lastMission", x.id);
+  if (fresh) { const sv = store.get("solSeen", {}); delete sv[x.id]; store.set("solSeen", sv); }
   state.comps = fresh ? (x.pick ? [] : clone(x.comps)) : store.get("comps." + x.id, x.pick ? [] : clone(x.comps));
   $("#freeSwitch").hidden = true;
   setEditor(x.mode);
@@ -567,7 +616,8 @@ function renderLabbar() {
     $("#labActions").innerHTML = `<button class="btn yellow sm" id="stepsBtn">🎯 Reto</button><button class="btn go sm" id="checkBtn">✅ Comprobar</button>
       <button class="btn ghost sm" id="solBtn">🔑 Solución</button><button class="btn ghost sm" id="resetBtn">🔄</button>`;
     $("#stepsBtn").onclick = () => missionCard(x, () => {}); $("#checkBtn").onclick = checkMission;
-    $("#solBtn").onclick = () => modal("🔑 ¿Ver la solución?", "<p class='big-p'>Intenta primero tú solo. Si la ves, igual puedes ganar la ⭐ al comprobar, ¡pero el que aprende eres tú!</p>", [["Sí, mostrarla", "yellow", () => {
+    $("#solBtn").onclick = () => modal("🔑 ¿Ver la solución?", "<p class='big-p'>Intenta primero tú solo. Si la ves, <b>no ganarás ⭐ ni 💙</b> en este reto: para ganarlas tendrás que tocar 🔄, empezar de nuevo y hacerlo tú.</p>", [["Sí, mostrarla", "yellow", () => {
+      store.set("solSeen", { ...store.get("solSeen", {}), [x.id]: 1 });
       stop(); x.comps.forEach(n => { if (!state.comps.some(c => c.type === n.type && c.pin === n.pin) && state.comps.length < 6) state.comps.push(clone(n)); });
       if (x.mode === "code") loadCode(x.solutionCode); else loadBlocks(x.solution()); renderCompTools(); drawStatic(); saveCurrent(); }]]);
     $("#resetBtn").onclick = () => modal("🔄 ¿Empezar de nuevo?", "<p class='big-p'>Se borrará lo que hiciste en este reto.</p>", [["Sí, borrar", "stop", () => openMission(x.id, true)]]);
@@ -577,8 +627,8 @@ function renderLabbar() {
       ${inv.length ? `<select id="invSel" aria-label="Mis inventos guardados"><option value="">📂 Abrir guardado…</option>${inv.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select>` : ""}`;
     $("#invName").oninput = e => { state.invento.name = e.target.value; saveCurrent(); };
     if ($("#invSel")) $("#invSel").onchange = e => { const v = inv.find(z => z.id === e.target.value); if (v) openInvento(v); };
-    $("#labActions").innerHTML = `<button class="btn go sm" id="saveInv">💾 Guardar</button><button class="btn ghost sm" id="newInv">➕ Nuevo</button>
-      <button class="btn ghost sm" id="expInv">⬇ Exportar</button><label class="btn ghost sm">⬆ Importar<input type="file" id="impInv" accept=".json" hidden></label><button class="btn ghost sm" id="delInv">🗑️</button>`;
+    $("#labActions").innerHTML = `<button class="btn go sm" id="saveInv">💾 Guardar</button><details class="more"><summary class="btn ghost sm">☰ Más</summary><div class="menu"><button class="btn ghost sm" id="newInv">➕ Nuevo invento</button>
+      <button class="btn ghost sm" id="expInv">⬇ Exportar archivo</button><label class="btn ghost sm">⬆ Importar archivo<input type="file" id="impInv" accept=".json" hidden></label><button class="btn ghost sm" id="delInv">🗑️ Eliminar</button></div></details>`;
     $("#saveInv").onclick = () => { saveCurrent(); const l = store.get("inventos", []).filter(z => z.id !== state.invento.id); l.unshift(clone(state.invento)); store.set("inventos", l); renderLabbar(); toast("Invento guardado 💾"); };
     $("#newInv").onclick = () => openInvento(newInvento());
     $("#expInv").onclick = () => { saveCurrent(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state.invento, null, 2)], { type: "application/json" })); a.download = (state.invento.name || "invento").replace(/\s+/g, "_") + ".json"; a.click(); };
@@ -654,7 +704,7 @@ function renderCompTools() {
   const used = state.comps.map(c => c.pin);
   $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
     <select id="cColor" aria-label="Color">${Object.keys(LED_COLORS).map(c => `<option>${c}</option>`).join("")}</select>
-    <select id="cPin" aria-label="Pin"></select><button class="btn ghost sm" id="pin01" title="¿Y los pines 0 y 1?">❓ 0 y 1</button><button class="btn go sm" id="addComp">➕ Conectar</button>
+    <select id="cPin" aria-label="Pin"></select><button class="btn ghost sm" id="pin01" title="¿Y los pines 0 y 1?">❓ 0 y 1</button><button class="btn go sm" id="addComp">➕ Conectar</button>${state.mode === "free" ? `<button class="btn ghost sm" id="bbBtn">${useBB() ? "🔲 Quitar protoboard" : "🔲 Usar protoboard"}</button>` : ""}${useBB() ? '<button class="btn ghost sm" id="bbHelp">❓ Protoboard</button>' : ""}
     ${state.comps.map((c, i) => `<span class="chip" style="border-color:${WIRE[i]}">${COMPONENTS[c.type].icon} ${c.pin}<button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}`;
   const fill = () => {
     const t = $("#cType").value, list = COMPONENTS[t].pins === "analog" ? ANALOG : ALL_PINS;
@@ -663,6 +713,8 @@ function renderCompTools() {
   };
   $("#cType").onchange = fill; fill();
   $("#pin01").onclick = () => modal("❓ ¿Por qué no puedo usar los pines 0 y 1?", PIN01_HTML);
+  if ($("#bbBtn")) $("#bbBtn").onclick = () => { state.invento.bb = !state.invento.bb; saveCurrent(); renderCompTools(); drawStatic(); if (state.invento.bb && !toursDone().includes("lesson:protoboard")) startTour("lesson:protoboard"); };
+  if ($("#bbHelp")) $("#bbHelp").onclick = () => startTour("lesson:protoboard");
   $("#addComp").onclick = () => {
     if (state.comps.length >= 6) return toast("Máximo 6 componentes");
     const t = $("#cType").value, pv = $("#cPin").value; if (!pv) return toast("No quedan pines libres");
@@ -703,6 +755,7 @@ const tourDef = k => k.startsWith("lesson:") ? LESSONS[k.slice(7)]
   : k.startsWith("cat:") ? (CAT_INTRO[k.slice(4)] && { name: "Caja nueva", steps: [{ target: ".row-" + k.slice(4), ...CAT_INTRO[k.slice(4)] }] }) : TOURS[k];
 function missionIntros(x) {
   const q = [];
+  if (x.bb) q.push("lesson:protoboard");
   if (x.lesson) q.push("lesson:" + x.lesson);
   if (x.id === "alarma") q.push("connect");
   if (x.id === "c_blink") q.push("editor");
@@ -796,6 +849,9 @@ document.addEventListener("keydown", e => { if (!$("#tour").hidden && e.key === 
 $("#helpBtn").onclick = () => startTour(toursDone().includes("board") ? "sim" : "board");
 
 /* ---------- Ocultar el menú de arriba ---------- */
+function setBig(b) { document.body.classList.toggle("big-stage", b); $("#bigBtn").textContent = b ? "↙ Normal" : "⛶ Agrandar"; store.set("bigStage", b); setTimeout(() => { refreshEditors(); placeTour(); }, 50); }
+$("#bigBtn").onclick = () => setBig(!document.body.classList.contains("big-stage"));
+setBig(!!store.get("bigStage", false));
 function setTopHidden(h) { document.body.classList.toggle("top-hidden", h); $("#topToggle").textContent = h ? "⬇ Menú" : "⬆ Menú"; store.set("topHidden", h); setTimeout(() => { refreshEditors(); placeTour(); }, 50); }
 $("#topToggle").onclick = () => setTopHidden(!document.body.classList.contains("top-hidden"));
 if (store.get("topHidden", false)) setTopHidden(true);

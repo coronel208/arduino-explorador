@@ -23,3 +23,9 @@
 - Rama claude/pistas-pines: pines libres en todos los retos donde conectas (menos reto 3); tras 2 fallos, diagnose() senala el bloque/linea del error.
 - Rama claude/reto-servo-leds: PROBLEMS (que lograr, sin como) reemplaza goal; boton 🎯 Reto en vez de Pasos; pines libres en todos los retos; servo animado; LEDs con brillo y rayos; iconos ciclos/decisiones.
 - Ideas futuras: protoboard y laboratorio mas amplio en Mis inventos; version movil.
+
+## Rama claude/protoboard
+- Ver la solución bloquea ⭐ y 💙 de ese reto hasta tocar 🔄 (store `solSeen`).
+- Protoboard: `useBB()`, `bbStatic()` en app.js. Misiones desde «Tres parpadeos» (`x.bb`), opcional en Mis inventos (botón 🔲). Clase `lesson:protoboard` (data.js), botón ❓ Protoboard.
+- Botón ⛶ Agrandar (body.big-stage) y menú ☰ Más en Mis inventos.
+- Pendiente: mover componentes a mano en la protoboard, versión móvil, merge a main (preguntar).

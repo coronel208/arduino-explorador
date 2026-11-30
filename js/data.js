@@ -365,7 +365,17 @@ const PROBLEMS = {
  "c_dado": "Un dado electrónico: cada vez que presionas el botón, sale un número al azar del 1 al 6 y la consola escribe «Salió: » y el número."
 };
 EXPERIMENTS.forEach(x => { x.goal = PROBLEMS[x.id]; x.free = true; });
+// Desde «Tres parpadeos» (nivel 2) los componentes van en la protoboard
+EXPERIMENTS.forEach((x, i) => { x.bb = i >= EXPERIMENTS.findIndex(e => e.id === "tres"); });
 const LESSONS = {
+  protoboard: { name: "Clase: La protoboard", steps: [
+    { art: "🔲", title: "¿Qué es una protoboard?", text: "Es una tablita llena de huequitos donde se conectan los componentes sin soldar. Los inventores la usan para probar sus circuitos. ¡Desde ahora tus componentes van ahí!" },
+    { art: "🟩", title: "Columnas unidas", text: "Por dentro, los 5 huecos de cada columna (a, b, c, d, e) están unidos por una lámina de metal. Todo lo que pongas en la misma columna queda conectado. En el laboratorio las verás en verde." },
+    { art: "➖", title: "Las filas largas + y −", text: "Las filas de los bordes, roja (+) y azul (−), van a lo largo de toda la tabla. La azul se une al GND del Arduino: es el camino de regreso de la electricidad." },
+    { art: "🔌", title: "Cómo se conecta", text: "1) Un cable va del pin del Arduino a una columna. 2) Una pata del componente va en esa misma columna. 3) La otra pata va a la fila azul (−). ¡Así la electricidad da la vuelta completa!" },
+    { art: "🕳️", title: "La raya del medio", text: "La raya del centro separa la parte de arriba de la de abajo: no están unidas. Por eso un componente y su cable van del mismo lado." },
+    { art: "💪", title: "Tú eliges el pin", text: "Cuando conectas un componente en «🔌 Conectar», los cables se ponen solos en la protoboard. Fíjate bien cómo quedan: ¡así se arma en la vida real! Si se te olvida, toca «❓ Protoboard»." },
+  ] },
   intro: { name: "Clase: ¿Qué es un programa?", steps: [
     { art: "📜", title: "Un programa es una receta", text: "Un programa es una lista de órdenes que el Arduino hace en orden, una tras otra, como seguir una receta de cocina." },
     { art: "🧩", title: "Las órdenes son bloques", text: "Cada bloque es una orden. «encender LED pin 13» le dice al Arduino que mande energía al pin 13.", block: ["💡 encender LED pin 13", "#3FAE49"], code: "digitalWrite(13, HIGH);" },
