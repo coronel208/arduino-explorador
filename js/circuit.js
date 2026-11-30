@@ -14,7 +14,24 @@ const POWER_PINS = ["IOREF", "RST", "3V3", "5V", "GND", "GND", "VIN"];
 const WIRE_COLS = ["#FF6B57", "#FFC93C", "#5BC85B", "#B28DFF", "#FF7EB6", "#4FA3FF", "#F29E26"];
 const wiringMode = () => state.mode === "free" || (state.exp?.level ?? 1) >= 2;
 const hk = (x, y) => Math.round(x) + "," + Math.round(y);
-let wireTmp = null, selWire = null, act = null;
+let wireTmp = null, selWire = null, act = null, drag = null;
+
+// La protoboard (dibujo). Huecos cada 18 px; cada 6.ª columna de las filas + y − no tiene hueco
+const bbX = c => 46 + c * 18;
+function bbArt() {
+  const hole = (x, y) => `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1" fill="#6b6459"/>`;
+  let s = `<rect x="20" y="600" width="960" height="340" rx="14" fill="#F4F1EA" stroke="#d4cdbd" stroke-width="3"/><rect x="30" y="760" width="940" height="20" rx="4" fill="#e3dccd"/>`;
+  [[620, "#E24B4A", "+"], [638, "#3B7DD8", "−"], [902, "#E24B4A", "+"], [920, "#3B7DD8", "−"]].forEach(([y, c, t]) => {
+    const ly = t === "+" ? y - 9 : y + 9;
+    s += `<line x1="40" y1="${ly}" x2="960" y2="${ly}" stroke="${c}" stroke-width="3"/><text x="966" y="${y + 6}" font-size="18" fill="${c}" ${F}>${t}</text>`;
+    for (let c2 = 0; c2 < 51; c2++) if (c2 % 6 !== 5) s += hole(bbX(c2), y);
+  });
+  [...[676, 694, 712, 730, 748].map((y, i) => [y, "abcde"[i]]), ...[792, 810, 828, 846, 864].map((y, i) => [y, "fghij"[i]])].forEach(([y, l]) => {
+    s += `<text x="30" y="${y + 4}" font-size="11" fill="#9a917f" text-anchor="middle" ${F}>${l}</text>`;
+    for (let c2 = 0; c2 < 51; c2++) s += hole(bbX(c2), y);
+  });
+  return s;
+}
 
 // Todos los puntos donde se puede conectar algo
 function circPoints() {
@@ -149,10 +166,21 @@ function zoomAt(factor, p) {
   state.vb = { x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w: nw, h: v.h * k };
   applyVB();
 }
+const svgPt = e => { const sv = $("#board"), p = sv.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sv.getScreenCTM().inverse()); };
 const inField = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.closest?.(".CodeMirror,.blocklyWidgetDiv");
 
 function initCircuit() {
   const sv = $("#board");
+  // Arrastrar componentes y protoboard (modo editar). Si la protoboard se mueve, sus componentes se van con ella
+  sv.addEventListener("pointerdown", e => {
+    const h = editing() && e.target.closest("[data-drag]"); if (!h) return;
+    const p = svgPt(e), isBB = h.dataset.drag === "bb", main = isBB ? state.bbAt : state.comps[+h.dataset.drag], items = [main];
+    if (!state.vb && state.vbNow) state.vb = { ...state.vbNow };
+    if (isBB && state.circ) state.comps.forEach(c => { if ((LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(c.x + dx, c.y + LEG_DY)))) items.push(c); });
+    drag = { items: items.map(o => ({ o, x: o.x, y: o.y })), px: p.x, py: p.y, comp: isBB ? null : main }; state.dragging = true; e.preventDefault();
+  });
+  addEventListener("pointermove", e => { if (!drag) return; const p = svgPt(e); drag.items.forEach(it => { it.o.x = Math.round(it.x + p.x - drag.px); it.o.y = Math.round(it.y + p.y - drag.py); }); drawStatic(); });
+  addEventListener("pointerup", () => { if (!drag) return; if (drag.comp && wiringMode()) snapComp(drag.comp); drag = null; state.dragging = false; drawStatic(); if (wiringMode()) renderCompTools(); saveCurrent(); });
   sv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.deltaY > 0 ? 1.12 : 1 / 1.12, svgPt(e)); }, { passive: false });
   $("#zIn").onclick = () => zoomAt(1 / 1.25); $("#zOut").onclick = () => zoomAt(1.25);
   $("#zFit").onclick = () => { state.vb = null; drawStatic(); };
@@ -161,7 +189,7 @@ function initCircuit() {
   sv.addEventListener("pointerdown", e => {
     if (e.button !== 0) return;
     try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); Blockly.common?.getSelected?.()?.unselect?.(); } catch {}
-    const t = e.target, ed = editing() && useBB();
+    const t = e.target, ed = editing() && wiringMode();
     if (ed) {
       const del = t.closest("[data-wdel]");
       if (del) { state.wires.splice(+del.dataset.wdel, 1); selWire = null; afterCircuitChange(); e.stopImmediatePropagation(); return; }
@@ -196,7 +224,7 @@ function initCircuit() {
     }
   });
   addEventListener("keydown", e => {
-    if (!useBB() || !editing() || inField()) return;
+    if (!wiringMode() || !editing() || inField()) return;
     if (e.key === "Escape") { wireTmp = null; selWire = null; drawWires(); }
     if ((e.key === "Delete" || e.key === "Backspace") && selWire !== null) { e.preventDefault(); state.wires.splice(selWire, 1); selWire = null; afterCircuitChange(); }
   });

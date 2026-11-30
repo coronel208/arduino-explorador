@@ -205,34 +205,15 @@ function compArt(c, cx, cy, interactive = true) {
   return "";
 }
 
-// Protoboard: tabla con huecos; cada columna de 5 (a-e) está unida, las filas + y − van a lo largo
-const useBB = () => wiringMode();
-const bbX = c => 46 + c * 18, bbSnap = x => bbX(Math.round((x - 46) / 18));
-const bbPos = i => { const X = 110 + i * 156; return { X, Y: 548, L: bbSnap(X - 12), R: bbSnap(X + 12) }; };
-function bbArt() {
-  const hole = (x, y) => `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1" fill="#6b6459"/>`;
-  let s = `<rect x="20" y="600" width="960" height="340" rx="14" fill="#F4F1EA" stroke="#d4cdbd" stroke-width="3"/><rect x="30" y="760" width="940" height="20" rx="4" fill="#e3dccd"/>`;
-  [[620, "#E24B4A", "+"], [638, "#3B7DD8", "−"], [902, "#E24B4A", "+"], [920, "#3B7DD8", "−"]].forEach(([y, c, t]) => {
-    const ly = t === "+" ? y - 9 : y + 9;
-    s += `<line x1="40" y1="${ly}" x2="960" y2="${ly}" stroke="${c}" stroke-width="3"/><text x="966" y="${y + 6}" font-size="18" fill="${c}" ${F}>${t}</text>`;
-    for (let c2 = 0; c2 < 51; c2++) if (c2 % 6 !== 5) s += hole(bbX(c2), y);
-  });
-  [...[676, 694, 712, 730, 748].map((y, i) => [y, "abcde"[i]]), ...[792, 810, 828, 846, 864].map((y, i) => [y, "fghij"[i]])].forEach(([y, l]) => {
-    s += `<text x="30" y="${y + 4}" font-size="11" fill="#9a917f" text-anchor="middle" ${F}>${l}</text>`;
-    for (let c2 = 0; c2 < 51; c2++) s += hole(bbX(c2), y);
-  });
-  return s;
-}
-// Vista tipo Tinkercad: cada componente y la protoboard tienen su lugar (x, y) y se mueven en «✏️ Editar circuito»
+// Nivel 1: cada componente con su cable directo al pin (el pin se elige en el panel)
 const editing = () => document.body.classList.contains("editing");
 const compPos = (c, i) => { if (c.x == null) [c.x, c.y] = SLOTS[i]; return [c.x, c.y]; };
+const BLUR = `<defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
 function drawStatic() {
-  document.body.classList.toggle("wiring", useBB());
-  if (!useBB() && editing()) { document.body.classList.remove("editing"); $("#editBtn").textContent = "✏️ Editar circuito"; }
-  if (useBB()) return drawCircuit();
-  const bb = false, ed = editing(); state.bbAt ||= { x: 0, y: 0 };
-  let s = `<defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
-  if (bb) s += `<g transform="translate(${state.bbAt.x} ${state.bbAt.y})">${bbArt()}${ed ? `<rect data-drag="bb" class="drag-hit" x="20" y="600" width="960" height="340" rx="14" fill="transparent" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="10 8"/>` : ""}</g>`;
+  document.body.classList.toggle("wiring", wiringMode());
+  if (wiringMode()) return drawCircuit();
+  if (editing()) { document.body.classList.remove("editing"); $("#editBtn").textContent = "✏️ Editar circuito"; }
+  let s = BLUR;
   state.comps.forEach((c, i) => {
     const [x, y] = compPos(c, i), p = pinPos[c.pin]; if (!p) return;
     const d = `M${p.x} ${p.y} C${p.x} ${p.y < 300 ? 18 : 540} ${x} ${y + 140} ${x} ${y + 40}`;
@@ -249,7 +230,6 @@ function drawStatic() {
   if (!state.dragging) {
     let x0 = 0, y0 = 0, x1 = 1000, y1 = 560;
     state.comps.forEach(c => { x0 = Math.min(x0, c.x - 100); x1 = Math.max(x1, c.x + 100); y0 = Math.min(y0, c.y - 130); y1 = Math.max(y1, c.y + 90); });
-    if (bb) { x0 = Math.min(x0, state.bbAt.x); x1 = Math.max(x1, state.bbAt.x + 1000); y1 = Math.max(y1, state.bbAt.y + 950); }
     applyVB({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   }
   $("#board").innerHTML = s + `<g id="dyn"></g>`;
@@ -266,8 +246,7 @@ function drawDyn() {
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<circle cx="${cx}" cy="${cy - 10}" r="62" fill="#1a1550" opacity=".18"/>`;
     if (c.type === "led" && state.pins[c.pin]) s += `<g class="led-rays">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 54}" x2="${cx}" y2="${cy - 70}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 28})"/>`).join("")}</g>`;
     s += compArt(c, cx, cy - 4);
-    if (editing()) s += `<rect data-drag="${i}" class="drag-hit" x="${cx - 70}" y="${cy - 82}" width="140" height="${useBB() ? 116 : 160}" rx="18" fill="#ffffff01" stroke="${useBB() ? "#3B7DD8" : WIRE[i]}" stroke-width="3" stroke-dasharray="8 6"/>`;
-    if (useBB()) s += legsArt(c);
+    if (wiringMode()) s += (editing() ? `<rect data-drag="${i}" class="drag-hit" x="${cx - 70}" y="${cy - 82}" width="140" height="116" rx="18" fill="#ffffff01" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6"/>` : "") + legsArt(c);
   });
   g.innerHTML = s;
   animateServos();
@@ -293,17 +272,6 @@ $("#board").addEventListener("pointerdown", e => {
   if (p) { state.pressed[p.dataset.press] = true; drawDyn(); }
   if (l) { const k = l.dataset.light; state.light[k] = (state.light[k] ?? 900) < 400 ? 900 : 150; drawDyn(); }
 });
-const svgPt = e => { const sv = $("#board"), p = sv.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sv.getScreenCTM().inverse()); };
-let drag = null;
-$("#board").addEventListener("pointerdown", e => {
-  const h = editing() && e.target.closest("[data-drag]"); if (!h) return;
-  const p = svgPt(e), isBB = h.dataset.drag === "bb", main = isBB ? state.bbAt : state.comps[+h.dataset.drag], items = [main];
-  if (!state.vb && state.vbNow) state.vb = { ...state.vbNow };
-  if (isBB && state.circ) state.comps.forEach(c => { if ((LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(c.x + dx, c.y + LEG_DY)))) items.push(c); });
-  drag = { items: items.map(o => ({ o, x: o.x, y: o.y })), px: p.x, py: p.y, comp: isBB ? null : main }; state.dragging = true; e.preventDefault();
-});
-addEventListener("pointermove", e => { if (!drag) return; const p = svgPt(e); drag.items.forEach(it => { it.o.x = Math.round(it.x + p.x - drag.px); it.o.y = Math.round(it.y + p.y - drag.py); }); drawStatic(); });
-addEventListener("pointerup", () => { if (!drag) return; if (drag.comp && useBB()) snapComp(drag.comp); drag = null; state.dragging = false; drawStatic(); if (useBB()) renderCompTools(); saveCurrent(); });
 addEventListener("pointerup", () => { if (Object.values(state.pressed).some(Boolean)) { state.pressed = {}; drawDyn(); } });
 
 /* ======================= Editores: bloques y código ======================= */
@@ -532,7 +500,7 @@ $("#speed").oninput = e => { state.speed = +e.target.value; $("#speedVal").textC
 
 /* ---------- Comprobar ---------- */
 async function checkMission() {
-  const x = state.exp; if (!x) return; stop(); if (useBB()) drawStatic();
+  const x = state.exp; if (!x) return; stop(); if (wiringMode()) drawStatic();
   let r; try { r = buildRunner(); } catch (e) { return modal("🐞 Hay un error en el código", `<p class="big-p">${esc(e.message)}</p>`); }
   if (r.empty) return modal("🤔 Aún no hay programa", "<p class='big-p'>Escribe tu programa y luego comprueba.</p>");
   const ctx = { ws: x.mode === "blocks" ? ws : null, src: curSrc() };
@@ -642,8 +610,8 @@ function pinMap(x) {
 }
 // Después de varios intentos fallidos, busca dónde está el error y cómo arreglarlo
 function diagnose(x, res) {
-  const pins = state.comps.map(c => c.pin), name = p => { const c = state.comps.find(c => c.pin === p); return c ? COMPONENTS[c.type].name : ""; };
-  const loose = useBB() && state.comps.find(c => !c.pin);
+  const pins = state.comps.map(c => c.pin);
+  const loose = wiringMode() && state.comps.find(c => !c.pin);
   if (loose) return `Tu <b>${COMPONENTS[loose.type].icon} ${COMPONENTS[loose.type].name}</b> no está bien conectado: ${(state.circ?.info[loose.id] || []).join("; ")}. Toca «✏️ Editar circuito» y revisa sus cables.`;
   const missing = x.comps.filter(n => !state.comps.some(c => c.type === n.type));
   if (missing.length) return `Falta conectar: <b>${missing.map(n => COMPONENTS[n.type].icon + " " + COMPONENTS[n.type].name).join(", ")}</b>. Toca «✏️ Editar circuito» y usa el panel «🔌 Conectar».`;
@@ -679,11 +647,6 @@ function missionCard(x, then) {
     <div class="need-box b"><b>💙 Estrella azul (reto extra):</b> ${x.extraText}<br><small>Primero gana la ⭐, luego haz el extra y vuelve a tocar ✅ Comprobar.</small></div></div>
     <p>Tú decides cómo hacerlo 💪. Si te equivocas varias veces al comprobar, Chispi te dará una pista 🔎.</p></div>`, [["¡Vamos! 🚀", "go", then]]);
 }
-function showSteps() {
-  const x = state.exp;
-  modal(`${x.icon} ${x.title}`, `<p class="big-p"><b>Reto:</b> ${x.goal}</p>${x.pick ? `<p class="need">🔌 Necesitas conectar${x.free ? " (🔓 en los pines que TÚ elijas)" : ""}: ${x.comps.map(n => `<b>${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""}${x.free ? "" : " en pin " + n.pin}</b>`).join(", ")}</p>` : ""}
-    <ol>${x.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol><div class="challenge">💙 <b>Reto extra (estrella azul):</b> ${x.extraText}</div>`);
-}
 const newInvento = () => ({ id: "inv" + Date.now(), name: "Mi invento", comps: [], program: program(), code: "void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n", editor: "blocks" });
 function openInvento(v) {
   initEditors(); resetSim(); state.mode = "free"; state.exp = null; state.invento = { ...newInvento(), ...clone(v) }; state.comps = state.invento.comps; state.bbAt = state.invento.bbAt || { x: 0, y: 0 }; state.wires = state.invento.wires || []; state.vb = null; selWire = null; wireTmp = null;
@@ -695,13 +658,13 @@ function openInvento(v) {
   say("¡Modo inventor! Conecta componentes y crea lo que imagines 🎨");
 }
 function renderCompTools() {
-  if (useBB()) return renderWireTools();
+  if (wiringMode()) return renderWireTools();
   const show = state.mode === "free" || state.exp?.free;
   if (!show) { $("#freeTools").innerHTML = ""; return; }
   const used = state.comps.map(c => c.pin);
   $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
     <select id="cColor" aria-label="Color">${Object.keys(LED_COLORS).map(c => `<option>${c}</option>`).join("")}</select>
-    <select id="cPin" aria-label="Pin"></select><button class="btn ghost sm" id="pin01" title="¿Y los pines 0 y 1?">❓ 0 y 1</button><button class="btn go sm" id="addComp">➕ Conectar</button>${state.mode === "free" ? `<button class="btn ghost sm" id="bbBtn">${useBB() ? "🔲 Quitar protoboard" : "🔲 Usar protoboard"}</button>` : ""}${useBB() ? '<button class="btn ghost sm" id="bbHelp">❓ Protoboard</button>' : ""}
+    <select id="cPin" aria-label="Pin"></select><button class="btn ghost sm" id="pin01" title="¿Y los pines 0 y 1?">❓ 0 y 1</button><button class="btn go sm" id="addComp">➕ Conectar</button>
     ${state.comps.map((c, i) => `<span class="chip" style="border-color:${WIRE[i]}">${COMPONENTS[c.type].icon} ${c.pin}<button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}`;
   const fill = () => {
     const t = $("#cType").value, list = COMPONENTS[t].pins === "analog" ? ANALOG : ALL_PINS;
@@ -710,8 +673,6 @@ function renderCompTools() {
   };
   $("#cType").onchange = fill; fill();
   $("#pin01").onclick = () => modal("❓ ¿Por qué no puedo usar los pines 0 y 1?", PIN01_HTML);
-  if ($("#bbBtn")) $("#bbBtn").onclick = () => { state.invento.bb = !state.invento.bb; saveCurrent(); renderCompTools(); drawStatic(); if (state.invento.bb && !toursDone().includes("lesson:protoboard")) startTour("lesson:protoboard"); };
-  if ($("#bbHelp")) $("#bbHelp").onclick = () => startTour("lesson:protoboard");
   $("#addComp").onclick = () => {
     if (state.comps.length >= 6) return toast("Máximo 6 componentes");
     const t = $("#cType").value, pv = $("#cPin").value; if (!pv) return toast("No quedan pines libres");
