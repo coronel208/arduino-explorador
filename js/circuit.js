@@ -200,7 +200,7 @@ function initCircuit() {
   });
   addEventListener("pointermove", e => { if (!drag) return; const p = svgPt(e); drag.items.forEach(it => { it.o.x = Math.round(it.x + p.x - drag.px); it.o.y = Math.round(it.y + p.y - drag.py); }); drawStatic(); });
   addEventListener("pointerup", () => { if (!drag) return; if (drag.comp && wiringMode()) snapComp(drag.comp); drag = null; state.dragging = false; drawStatic(); if (wiringMode()) renderCompTools(); saveCurrent(); });
-  sv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.min(1.12, Math.max(1 / 1.12, Math.exp(e.deltaY * .0010))), svgPt(e)); }, { passive: false });
+  sv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.min(1.2, Math.max(1 / 1.2, Math.exp(e.deltaY * .0022))), svgPt(e)); }, { passive: false });
   $("#zIn").onclick = () => zoomAt(1 / 1.25); $("#zOut").onclick = () => zoomAt(1.25);
   $("#zFit").onclick = () => { state.vb = null; drawStatic(); };
   sv.addEventListener("pointerover", e => { const g = e.target.dataset?.g; if (g) sv.querySelectorAll(`[data-g="${g}"]`).forEach(n => n.classList.add("hl")); });
