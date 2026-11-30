@@ -322,16 +322,6 @@ const EXPERIMENTS = [
 ];
 
 /* ======================= CLASES (pop-ups antes de cada tema) ======================= */
-// Solo cuenta que FUNCIONE: las revisiones de «cómo» (usar un ciclo, una variable, random…) pasan al reto extra 💙
-const HOW_RE = /^(Usas|Definiste|Le diste)/;
-const HOW_TEXT = { tres: "hazlo con el bloque «repetir»", contador: "guarda el número en una variable y úsala en el ciclo", c_carrera: "usa un ciclo for", c_barrido: "usa un ciclo for", c_dado: "usa random()" };
-EXPERIMENTS.forEach(x => {
-  if (!HOW_TEXT[x.id]) return;
-  const check = x.check, extra = x.extra;
-  x.check = (ev, c) => check(ev, c).filter(r => !HOW_RE.test(r[1]));
-  x.extra = (ev, c) => check(ev, c).filter(r => HOW_RE.test(r[1])).every(r => r[0]) && extra(ev, c);
-  x.extraText += " Y además, " + HOW_TEXT[x.id] + ".";
-});
 // Reglas para todos los retos: pines libres (free) y, desde el nivel 2, protoboard con cables a mano (bb)
 EXPERIMENTS.forEach(x => { x.free = true; x.bb = x.level >= 2; });
 // Cómo reconocer + y − y cómo se conecta cada componente
