@@ -367,7 +367,40 @@ const PROBLEMS = {
 EXPERIMENTS.forEach(x => { x.goal = PROBLEMS[x.id]; x.free = true; });
 // Desde «Tres parpadeos» (nivel 2) los componentes van en la protoboard
 EXPERIMENTS.forEach(x => { x.bb = x.level >= 2; });
+// Cómo reconocer + y − y cómo se conecta cada componente
+const COMP_HOWTO = {
+  led: "Pata LARGA = + (va a un pin). Pata corta = − (va a GND). El borde plano del LED también marca el −.",
+  buzzer: "Tiene un «+» dibujado y su pata larga es +: va a un pin. La otra (−) va a GND.",
+  button: "No tiene + ni −: se puede poner de cualquier lado. Una pata va a un pin y la otra a 5V.",
+  servo: "Tiene 3 cables: café o negro = − (GND), rojo = + (5V) y naranja o amarillo = señal (va a un pin).",
+  ldr: "No tiene + ni −. Una pata va a 5V y la otra a un pin analógico (A0 a A5).",
+};
 const LESSONS = {
+  comp_led: { name: "Componente: el LED", steps: [
+    { art: "💡", title: "El LED tiene lado", text: "La electricidad pasa por el LED en un solo sentido. Si lo pones al revés, no prende (¡pero no se daña!)." },
+    { art: "📏", title: "¿Cuál es el +?", text: "La pata LARGA es el + (ánodo). La pata corta es el − (cátodo). Además, el borde del LED tiene un lado plano: ese lado es el −. En el simulador la pata + tiene un doblez para que se vea más larga." },
+    { art: "🔌", title: "Cómo se conecta", text: "La pata + va a un pin del Arduino (por ejemplo el 13). La pata − va a GND: a la fila azul (−) de la protoboard, y esa fila a un GND del Arduino." },
+    { art: "🛡️", title: "En la vida real", text: "En un circuito de verdad, pon una resistencia de 220 Ω en el camino del LED. Así no pasa demasiada electricidad y el LED no se quema." },
+  ] },
+  comp_buzzer: { name: "Componente: el zumbador", steps: [
+    { art: "🔊", title: "El zumbador también tiene lado", text: "Arriba tiene un «+» dibujado y su pata más larga es el +." },
+    { art: "🔌", title: "Cómo se conecta", text: "La pata + va a un pin del Arduino (por ejemplo el 8). La pata − va a GND, igual que el LED." },
+  ] },
+  comp_button: { name: "Componente: el botón", steps: [
+    { art: "🔘", title: "El botón no tiene lado", text: "El botón no tiene + ni −: lo puedes poner de cualquier lado. Al presionarlo, une sus dos patas y deja pasar la electricidad." },
+    { art: "🔌", title: "Cómo se conecta", text: "Una pata va a un pin del Arduino (por ejemplo el 2) y la otra a 5V (la fila roja +). Al presionarlo, el pin recibe 5V y lee ENCENDIDO (HIGH)." },
+    { art: "🛡️", title: "En la vida real", text: "Los botones reales tienen 4 patas, unidas de a dos. Y del pin a GND se pone una resistencia de 10 kΩ para que, sin presionar, lea APAGADO (LOW)." },
+  ] },
+  comp_servo: { name: "Componente: el servo", steps: [
+    { art: "🦾", title: "Tres cables", text: "El servo tiene 3 cables de colores. Cada color tiene su trabajo." },
+    { art: "🎨", title: "Los colores", text: "Café o negro = − (va a GND). Rojo = + (va a 5V, la fila roja). Naranja o amarillo = señal (va a un pin, por ejemplo el 9)." },
+    { art: "🔌", title: "En el simulador", text: "Sus patas dicen S (señal), + y −. Las tres tienen que estar conectadas para que se mueva." },
+  ] },
+  comp_ldr: { name: "Componente: el sensor de luz", steps: [
+    { art: "☀️", title: "No tiene lado", text: "El sensor de luz (fotorresistencia) no tiene + ni −: lo puedes poner de cualquier lado." },
+    { art: "🔌", title: "Cómo se conecta", text: "Una pata va a 5V (la fila roja +) y la otra a un pin ANALÓGICO, de A0 a A5, porque el Arduino mide cuánta luz hay con un número." },
+    { art: "🛡️", title: "En la vida real", text: "Además se pone una resistencia de 10 kΩ desde el pin analógico hasta GND. Sin ella, la medida no cambia bien." },
+  ] },
   protoboard: { name: "Clase: La protoboard", steps: [
     { art: "🔲", title: "¿Qué es una protoboard?", text: "Es una tablita llena de huequitos donde se conectan los componentes sin soldar. Los inventores la usan para probar sus circuitos. ¡Desde ahora tus componentes van ahí!" },
     { art: "🟩", title: "Columnas unidas", text: "Por dentro, los 5 huecos de cada columna (a, b, c, d, e) están unidos por una lámina de metal. Todo lo que pongas en la misma columna queda conectado." },

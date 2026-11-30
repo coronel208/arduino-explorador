@@ -283,3 +283,4 @@ body.editing.code-closed .code-area{display:none}
 .term{fill:transparent;cursor:crosshair}.term:hover,.term.hl{fill:#5BC85B99;stroke:#2e8b2e;stroke-width:1.5}
 .term.leg{fill:#8a939c;stroke:#fff;stroke-width:1.5}.term.leg:hover{fill:#5BC85B}
 body:not(.editing) .term,body:not(.editing) .wire{pointer-events:none}.wire{cursor:pointer}
+.howto{background:#EAF6FF;border-radius:12px;padding:8px 10px;font-size:14px}

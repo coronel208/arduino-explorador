@@ -92,7 +92,7 @@ function drawCircuit() {
   state.comps.forEach((c, i) => {
     const ok = !!c.pin, info = COMPONENTS[c.type], prob = A.info[c.id] || [];
     s += `<g><title>${ok ? "" : esc(prob.join(". "))}</title><rect x="${c.x - 70}" y="${c.y - 122}" width="140" height="36" rx="18" fill="${ok ? WIRE[i % WIRE.length] : "#FFF1E6"}" stroke="${ok ? "#fff" : "#FF6B57"}" stroke-width="3"/>
-      <text x="${c.x}" y="${c.y - 97}" font-size="${ok ? 21 : 16}" fill="${ok ? "#fff" : "#C0392B"}" text-anchor="middle" ${F}>${ok ? `${info.icon} pin ${c.pin}` : `⚠ ${info.name} sin conectar`}</text></g>`;
+      <text x="${c.x}" y="${c.y - 97}" font-size="${ok ? 21 : 14}" fill="${ok ? "#fff" : "#C0392B"}" text-anchor="middle" ${F}>${ok ? `${info.icon} pin ${c.pin}` : `⚠ ${info.name} sin conectar`}</text></g>`;
   });
   if (!state.dragging) {
     let x0 = 0, y0 = 0, x1 = 1000 + Math.max(0, state.bbAt.x), y1 = 950 + state.bbAt.y;
@@ -105,7 +105,8 @@ function drawCircuit() {
 }
 // Patas de los componentes (se dibujan encima del componente)
 function legsArt(c) {
-  return (LEGS[c.type] || []).map(([k, dx, lab]) => `<line x1="${c.x + dx}" y1="${c.y + 30}" x2="${c.x + dx}" y2="${c.y + LEG_DY}" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round"/>
+  const long = (c.type === "led" || c.type === "buzzer");
+  return (LEGS[c.type] || []).map(([k, dx, lab]) => `${long && k === "sig" ? `<path d="M${c.x + dx} ${c.y + 30} v8 l-6 5 l6 5 v6" fill="none" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : `<line x1="${c.x + dx}" y1="${c.y + 30}" x2="${c.x + dx}" y2="${c.y + LEG_DY}" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round"/>`}
     <circle class="term leg" data-t="C:${c.id}:${k}" cx="${c.x + dx}" cy="${c.y + LEG_DY}" r="6"/><text x="${c.x + dx}" y="${c.y + 26}" font-size="11" fill="#5f6b76" text-anchor="middle" ${F} pointer-events="none">${lab}</text>`).join("");
 }
 function wirePath(a, b) {
@@ -215,17 +216,19 @@ function renderWireTools() {
   const I = state.circ?.info || {};
   $("#freeTools").innerHTML = `<span class="tools-label">➕ Agregar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
     <select id="cColor" aria-label="Color">${Object.keys(LED_COLORS).map(c => `<option>${c}</option>`).join("")}</select><button class="btn go sm" id="addComp">➕ Agregar</button>
-    ${state.comps.map((c, i) => `<span class="chip" style="border-color:${c.pin ? WIRE[i % WIRE.length] : "#FF6B57"}" title="${esc((I[c.id] || []).join(". "))}">${COMPONENTS[c.type].icon} ${c.pin ? "pin " + c.pin : "⚠"}<button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}
+    ${state.comps.map((c, i) => `<span class="chip" style="border-color:${c.pin ? WIRE[i % WIRE.length] : "#FF6B57"}" title="${esc((I[c.id] || []).join(". "))}">${COMPONENTS[c.type].icon} ${c.pin ? "pin " + c.pin : "⚠"}<button data-info="${c.type}" title="¿Cómo se conecta?">❓</button><button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}
     <button class="btn ghost sm" id="wHelp">❓ Cables</button><button class="btn ghost sm" id="bbHelp">❓ Protoboard</button>${state.wires.length ? '<button class="btn ghost sm" id="wClear">🧹 Quitar cables</button>' : ""}`;
   const col = () => $("#cColor").style.display = $("#cType").value === "led" ? "" : "none";
   $("#cType").onchange = col; col();
   $("#addComp").onclick = () => {
     if (state.comps.length >= 6) return toast("Máximo 6 componentes");
     const t = $("#cType").value, n = state.comps.length;
-    state.comps.push({ id: "c" + Date.now().toString(36), type: t, ...(t === "led" ? { color: $("#cColor").value } : {}), x: 680 + (n % 3) * 130, y: 110 + Math.floor(n / 3) * 190, pin: "" });
+    state.comps.push({ id: "c" + Date.now().toString(36), type: t, ...(t === "led" ? { color: $("#cColor").value } : {}), x: 660 + (n % 3) * 160, y: 130 + Math.floor(n / 3) * 190, pin: "" });
     afterCircuitChange(); toast("Arrástralo a la protoboard y conéctalo con cables 🔌");
+    if (!toursDone().includes("lesson:comp_" + t) && $("#tour").hidden) startTour("lesson:comp_" + t);
   };
   $$("#freeTools [data-rm]").forEach(b => b.onclick = () => { const c = state.comps[+b.dataset.rm]; state.wires = state.wires.filter(w => !w.a.startsWith(`C:${c.id}:`) && !w.b.startsWith(`C:${c.id}:`)); state.comps.splice(+b.dataset.rm, 1); selWire = null; afterCircuitChange(); });
+  $$("#freeTools [data-info]").forEach(b => b.onclick = () => startTour("lesson:comp_" + b.dataset.info));
   $("#wHelp").onclick = () => { if (!editing()) setEditing(true); startTour("wiring"); };
   $("#bbHelp").onclick = () => startTour("lesson:protoboard");
   if ($("#wClear")) $("#wClear").onclick = () => modal("🧹 ¿Quitar todos los cables?", "<p class='big-p'>Los componentes se quedan donde están.</p>", [["Sí, quitarlos", "stop", () => { state.wires = []; selWire = null; afterCircuitChange(); }]]);

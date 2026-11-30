@@ -89,7 +89,7 @@ function renderArduino(sel) {
   const p = PARTS.find(x => x.id === sel), list = `<div class="part-list">${PARTS.map((q, i) => `<button data-part="${q.id}">${i + 1}. ${q.name}</button>`).join("")}</div>`;
   $("#partInfo").innerHTML = p ? `<div class="big">${p.icon}</div><h2>${p.name}</h2><p>${p.text}</p>${list}`
     : `<div class="big">🔍</div><h2>Explora la tarjeta</h2><p>Esta es una foto de un Arduino UNO de verdad. Toca los círculos con números o presiona «Recorrido guiado».</p>${list}`;
-  $("#compGallery").innerHTML = Object.entries(COMPONENTS).map(([k, c]) => `<div class="comp-card"><div class="ph">${c.photo ? `<img src="${PHOTOS[c.photo].src}" alt="${c.name} real">` : `<svg viewBox="560 0 240 150">${compArt({ type: k, pin: "2", color: "rojo" }, 680, 75, false)}</svg>`}</div><h3>${c.icon} ${c.name}</h3><p>${c.info}</p></div>`).join("");
+  $("#compGallery").innerHTML = Object.entries(COMPONENTS).map(([k, c]) => `<div class="comp-card"><div class="ph">${c.photo ? `<img src="${PHOTOS[c.photo].src}" alt="${c.name} real">` : `<svg viewBox="560 0 240 150">${compArt({ type: k, pin: "2", color: "rojo" }, 680, 75, false)}</svg>`}</div><h3>${c.icon} ${c.name}</h3><p>${c.info}</p>${COMP_HOWTO[k] ? `<p class="howto">🔌 <b>+ y −:</b> ${COMP_HOWTO[k]}</p>` : ""}</div>`).join("");
 }
 $("#view-arduino").addEventListener("click", e => { const p = e.target.closest("[data-part]"); if (p) renderArduino(p.dataset.part); });
 $("#boardTourBtn").onclick = () => startTour("board");

@@ -33,3 +33,4 @@
 - Vista ver/editar (body.editing, setEditing): en editar el circuito va grande a la izquierda, codigo a la derecha (⌨️ abrir/cerrar), componentes y protoboard se arrastran (c.x,c.y y state.bbAt). Tour editMode.
 - Siguiente fase: conexiones reales por huecos de la protoboard y cables a mano (como Tinkercad).
 - js/circuit.js: cables a mano (nivel 2+ y Mis inventos). Puntos P:/H:/C:, redes con union-find (columnas, filas +/-, patas en huecos, cables). Pin del componente se deduce de los cables (c.pin), ⚠ si falta. Zoom (rueda, +/-/⤢) y paseo arrastrando el fondo. Nivel 1 sigue guiado con selector de pin. Tour 'wiring'.
+- Clases por componente (lesson:comp_*), COMP_HOWTO en La tarjeta, boton ❓ por componente, pata + del LED/zumbador con doblez.
