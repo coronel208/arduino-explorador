@@ -30,3 +30,5 @@
 - Botón ⛶ Agrandar (body.big-stage) y menú ☰ Más en Mis inventos.
 - Pendiente: mover componentes a mano en la protoboard, versión móvil, merge a main (preguntar).
 - Señales a pines sin componente ya no cuentan en Comprobar (evita 💙 falsa). Texto del botón legible y no seleccionable.
+- Vista ver/editar (body.editing, setEditing): en editar el circuito va grande a la izquierda, codigo a la derecha (⌨️ abrir/cerrar), componentes y protoboard se arrastran (c.x,c.y y state.bbAt). Tour editMode.
+- Siguiente fase: conexiones reales por huecos de la protoboard y cables a mano (como Tinkercad).

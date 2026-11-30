@@ -370,11 +370,11 @@ EXPERIMENTS.forEach((x, i) => { x.bb = i >= EXPERIMENTS.findIndex(e => e.id === 
 const LESSONS = {
   protoboard: { name: "Clase: La protoboard", steps: [
     { art: "🔲", title: "¿Qué es una protoboard?", text: "Es una tablita llena de huequitos donde se conectan los componentes sin soldar. Los inventores la usan para probar sus circuitos. ¡Desde ahora tus componentes van ahí!" },
-    { art: "🟩", title: "Columnas unidas", text: "Por dentro, los 5 huecos de cada columna (a, b, c, d, e) están unidos por una lámina de metal. Todo lo que pongas en la misma columna queda conectado. En el laboratorio las verás en verde." },
+    { art: "🟩", title: "Columnas unidas", text: "Por dentro, los 5 huecos de cada columna (a, b, c, d, e) están unidos por una lámina de metal. Todo lo que pongas en la misma columna queda conectado." },
     { art: "➖", title: "Las filas largas + y −", text: "Las filas de los bordes, roja (+) y azul (−), van a lo largo de toda la tabla. La azul se une al GND del Arduino: es el camino de regreso de la electricidad." },
     { art: "🔌", title: "Cómo se conecta", text: "1) Un cable va del pin del Arduino a una columna. 2) Una pata del componente va en esa misma columna. 3) La otra pata va a la fila azul (−). ¡Así la electricidad da la vuelta completa!" },
     { art: "🕳️", title: "La raya del medio", text: "La raya del centro separa la parte de arriba de la de abajo: no están unidas. Por eso un componente y su cable van del mismo lado." },
-    { art: "💪", title: "Tú eliges el pin", text: "Cuando conectas un componente en «🔌 Conectar», los cables se ponen solos en la protoboard. Fíjate bien cómo quedan: ¡así se arma en la vida real! Si se te olvida, toca «❓ Protoboard»." },
+    { art: "💪", title: "Tú eliges el pin", text: "Toca «✏️ Editar circuito»: ahí puedes arrastrar la protoboard y tus componentes donde quieras. Si se te olvida cómo funciona, toca «❓ Protoboard»." },
   ] },
   intro: { name: "Clase: ¿Qué es un programa?", steps: [
     { art: "📜", title: "Un programa es una receta", text: "Un programa es una lista de órdenes que el Arduino hace en orden, una tras otra, como seguir una receta de cocina." },
@@ -537,6 +537,12 @@ const TOURS = {
     { target: "#freeTools", title: "Conecta el zumbador", text: "Elige «🔊 Zumbador», el pin que quieras (por ejemplo el 8), y toca ➕ Conectar.", wait: "hasBuzzer8" },
     { target: "#freeTools", title: "Conecta el LED rojo", text: "Ahora elige «💡 LED», color rojo, el pin que quieras, y toca ➕ Conectar. Recuerda: en tus bloques usa el mismo pin donde conectaste.", wait: "hasLed12" },
     { target: "#board", title: "¡Mira los cables!", text: "Cada componente aparece con su cable de color hasta el pin que elegiste. Si te equivocas, toca la ✖ del componente en el panel para quitarlo." },
+  ] },
+  editMode: { name: "Ver y editar", steps: [
+    { target: "#board", title: "✏️ Modo editar", text: "Aquí armas tu circuito, como un inventor. Arrastra los componentes (y la protoboard) para ponerlos donde quieras." },
+    { target: "#freeTools", title: "🔌 Agregar y conectar", text: "Con este panel agregas componentes y eliges su pin. Para quitar uno, toca su ✖." },
+    { target: "#codeShow", title: "⌨️ El código, a un lado", text: "Tu programa queda a la derecha. Ciérralo para tener más espacio y ábrelo cuando lo necesites." },
+    { target: "#editBtn", title: "✅ Listo", text: "Cuando termines, toca «✅ Listo» para volver a la vista normal: ahí solo miras el circuito y programas." },
   ] },
   editor: { name: "El editor de código", steps: [
     { target: "#cmWrap", title: "⌨️ Tu editor de código", text: "Aquí escribes el código con el teclado. Los números de la izquierda son las líneas: sirven para encontrar errores." },
