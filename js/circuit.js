@@ -14,7 +14,7 @@ const POWER_PINS = ["IOREF", "RST", "3V3", "5V", "GND", "GND", "VIN"];
 const WIRE_COLS = ["#FF6B57", "#FFC93C", "#5BC85B", "#B28DFF", "#FF7EB6", "#4FA3FF", "#F29E26"];
 const wiringMode = () => state.mode === "free" || (state.exp?.level ?? 1) >= 2;
 const hk = (x, y) => Math.round(x) + "," + Math.round(y);
-let wireTmp = null, selWire = null, act = null, drag = null;
+let wireTmp = null, selWire = null, selComp = null, act = null, drag = null, wdrag = null;
 
 // La protoboard (dibujo). Huecos cada 18 px; cada 6.ª columna de las filas + y − no tiene hueco
 const bbX = c => 46 + c * 18;
@@ -103,7 +103,7 @@ function drawCircuit() {
   normalizeComps();
   const A = state.circ = analyzeCirc(), ed = editing();
   let s = `<defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
-  s += `<g transform="translate(${state.bbAt.x} ${state.bbAt.y})">${ed ? `<rect data-drag="bb" class="drag-hit" x="14" y="594" width="972" height="352" rx="16" fill="transparent" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="10 8"/>` : ""}${bbArt()}</g>`;
+  s += `<g transform="translate(${state.bbAt.x} ${state.bbAt.y})"><g${ed ? ' data-drag="bb" class="drag-art"' : ""}>${bbArt()}</g>${ed && selComp === "bb" ? `<rect x="12" y="592" width="976" height="356" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="10 8" pointer-events="none"/>` : ""}</g>`;
   s += boardArt();
   if (ed) Object.entries(A.P).forEach(([id, p]) => { if (!p.comp) s += `<circle class="term" data-t="${id}"${p.g ? ` data-g="${p.g}"` : ""} cx="${p.x}" cy="${p.y}" r="${p.g ? 7 : 8}"/>`; });
   state.comps.forEach((c, i) => {
@@ -126,21 +126,38 @@ function legsArt(c) {
   return (LEGS[c.type] || []).map(([k, dx, lab]) => `${long && k === "sig" ? `<path d="M${c.x + dx} ${c.y + 30} v8 l-6 5 l6 5 v6" fill="none" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : `<line x1="${c.x + dx}" y1="${c.y + 30}" x2="${c.x + dx}" y2="${c.y + LEG_DY}" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round"/>`}
     <circle class="term leg" data-t="C:${c.id}:${k}" cx="${c.x + dx}" cy="${c.y + LEG_DY}" r="6"/><text x="${c.x + dx}" y="${c.y + 26}" font-size="11" fill="#5f6b76" text-anchor="middle" ${F} pointer-events="none">${lab}</text>`).join("");
 }
-function wirePath(a, b) {
-  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y), sag = Math.min(40, d * .12);
-  return `M${a.x} ${a.y} Q${mx} ${my + sag} ${b.x} ${b.y}`;
+// Cables doblados en 90°: salen del Arduino hacia afuera (arriba o abajo), rodean la tarjeta por la derecha
+// y cada cable usa su propio carril (k) para no quedar encima de otro. off = ajuste a mano (arrastrando el cable)
+const BOARD = { x0: 0, y0: 62, x1: 578, y1: 478 };
+const inBoard = p => p.x > BOARD.x0 && p.x < BOARD.x1 && p.y > BOARD.y0 && p.y < BOARD.y1;
+function wireRoute(a, b, k, off = 0) {
+  if (inBoard(b) && !inBoard(a)) [a, b] = [b, a];
+  const L = (k % 10) * 9, xr = BOARD.x1 + 14 + L, top = p => p.y < 280;
+  const yT = BOARD.y0 - 14 - L + off, yB = BOARD.y1 + 14 + L + off;
+  let pts;
+  if (inBoard(a) && inBoard(b)) pts = top(a) === top(b) ? [a, { x: a.x, y: top(a) ? yT : yB }, { x: b.x, y: top(a) ? yT : yB }, b]
+    : [a, { x: a.x, y: top(a) ? yT : yB }, { x: xr, y: top(a) ? yT : yB }, { x: xr, y: top(b) ? yT : yB }, { x: b.x, y: top(b) ? yT : yB }, b];
+  else if (inBoard(a) && top(a)) pts = b.x > xr ? [a, { x: a.x, y: yT }, { x: b.x, y: yT }, b] : [a, { x: a.x, y: yT }, { x: xr, y: yT }, { x: xr, y: yB }, { x: b.x, y: yB }, b];
+  else if (inBoard(a)) pts = b.y > BOARD.y1 ? [a, { x: a.x, y: yB }, { x: b.x, y: yB }, b] : [a, { x: a.x, y: yB }, { x: xr, y: yB }, { x: xr, y: b.y }, b];
+  else { const m = Math.abs(a.y - b.y) < 2 ? a.y - 12 - (k % 4) * 4 + off : (a.y + b.y) / 2 + ((k % 4) - 1.5) * 4 + off; pts = [a, { x: a.x, y: m }, { x: b.x, y: m }, b]; }
+  return pts.filter((p, i) => !i || Math.abs(p.x - pts[i - 1].x) + Math.abs(p.y - pts[i - 1].y) > .5);
 }
+const ptsPath = pts => "M" + pts.map(p => `${Math.round(p.x * 10) / 10} ${Math.round(p.y * 10) / 10}`).join(" L");
+const wirePts = [];
+const wirePath = (a, b) => `M${a.x} ${a.y} L${b.x} ${b.y}`;
 function drawWires() {
   const g = $("#wires"); if (!g || !state.circ) return;
   const P = state.circ.P, ed = editing();
   let s = state.wires.map((w, i) => {
     const a = P[w.a], b = P[w.b]; if (!a || !b) return "";
-    const d = wirePath(a, b), on = selWire === i;
-    return `<g data-w="${i}" class="wire${on ? " sel" : ""}"><path d="${d}" fill="none" stroke="${on ? "#3B7DD8" : "#0004"}" stroke-width="${on ? 12 : 9}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${w.color}" stroke-width="5.5" stroke-linecap="round"/>
+    const pts = wireRoute(a, b, i, w.off || 0), d = ptsPath(pts), on = selWire === i; wirePts[i] = pts;
+    return `<g data-w="${i}" class="wire${on ? " sel" : ""}"><path d="${d}" fill="none" stroke="${on ? "#3B7DD8" : "#0004"}" stroke-width="${on ? 12 : 8.5}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${w.color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><circle cx="${a.x}" cy="${a.y}" r="4.5" fill="${w.color}" stroke="#fff" stroke-width="1.5"/><circle cx="${b.x}" cy="${b.y}" r="4.5" fill="${w.color}" stroke="#fff" stroke-width="1.5"/></g>`;
   }).join("");
   if (ed && selWire !== null && state.wires[selWire]) {
-    const w = state.wires[selWire], a = P[w.a], b = P[w.b], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + Math.min(40, Math.hypot(b.x - a.x, b.y - a.y) * .12) / 2;
+    const pts = wirePts[selWire] || [], seg = pts.slice(1).map((p, j) => [pts[j], p]).sort((u, v) => Math.hypot(v[1].x - v[0].x, v[1].y - v[0].y) - Math.hypot(u[1].x - u[0].x, u[1].y - u[0].y))[0];
+    if (!seg) { g.innerHTML = s; return; }
+    const mx = (seg[0].x + seg[1].x) / 2, my = (seg[0].y + seg[1].y) / 2 - 22;
     s += `<g data-wdel="${selWire}" style="cursor:pointer"><circle cx="${mx}" cy="${my}" r="16" fill="#E24B4A" stroke="#fff" stroke-width="3"/><text x="${mx}" y="${my + 6}" font-size="17" fill="#fff" text-anchor="middle" ${F}>✖</text></g>`;
   }
   if (wireTmp && P[wireTmp.from]) { const a = P[wireTmp.from]; s += `<path d="${wirePath(a, wireTmp)}" fill="none" stroke="#3B7DD8" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round" pointer-events="none"/><circle cx="${a.x}" cy="${a.y}" r="8" fill="#3B7DD8" pointer-events="none"/>`; }
@@ -154,6 +171,7 @@ function addWire(a, b) {
   state.wires.push({ a, b, color }); afterCircuitChange();
   if (state.circ.short) { toast("⚠️ ¡Cortocircuito! Uniste 5V con GND. Borra ese cable."); say("⚠️ ¡Cuidado! 5V y GND quedaron unidos: eso es un cortocircuito y en la vida real puede dañar el Arduino."); }
 }
+function deleteWire(i) { state.wires.splice(i, 1); selWire = null; afterCircuitChange(); }
 function afterCircuitChange() { drawStatic(); renderCompTools(); saveCurrent(); }
 function applyVB(auto) {
   const v = state.vb || auto; if (!v) return;
@@ -178,10 +196,11 @@ function initCircuit() {
     if (!state.vb && state.vbNow) state.vb = { ...state.vbNow };
     if (isBB && state.circ) state.comps.forEach(c => { if ((LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(c.x + dx, c.y + LEG_DY)))) items.push(c); });
     drag = { items: items.map(o => ({ o, x: o.x, y: o.y })), px: p.x, py: p.y, comp: isBB ? null : main }; state.dragging = true; e.preventDefault();
+    selComp = isBB ? "bb" : main.id; selWire = null;
   });
   addEventListener("pointermove", e => { if (!drag) return; const p = svgPt(e); drag.items.forEach(it => { it.o.x = Math.round(it.x + p.x - drag.px); it.o.y = Math.round(it.y + p.y - drag.py); }); drawStatic(); });
   addEventListener("pointerup", () => { if (!drag) return; if (drag.comp && wiringMode()) snapComp(drag.comp); drag = null; state.dragging = false; drawStatic(); if (wiringMode()) renderCompTools(); saveCurrent(); });
-  sv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.deltaY > 0 ? 1.12 : 1 / 1.12, svgPt(e)); }, { passive: false });
+  sv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.min(1.12, Math.max(1 / 1.12, Math.exp(e.deltaY * .0010))), svgPt(e)); }, { passive: false });
   $("#zIn").onclick = () => zoomAt(1 / 1.25); $("#zOut").onclick = () => zoomAt(1.25);
   $("#zFit").onclick = () => { state.vb = null; drawStatic(); };
   sv.addEventListener("pointerover", e => { const g = e.target.dataset?.g; if (g) sv.querySelectorAll(`[data-g="${g}"]`).forEach(n => n.classList.add("hl")); });
@@ -192,19 +211,20 @@ function initCircuit() {
     const t = e.target, ed = editing() && wiringMode();
     if (ed) {
       const del = t.closest("[data-wdel]");
-      if (del) { state.wires.splice(+del.dataset.wdel, 1); selWire = null; afterCircuitChange(); e.stopImmediatePropagation(); return; }
+      if (del) { deleteWire(+del.dataset.wdel); e.stopImmediatePropagation(); return; }
       const term = t.closest("[data-t]");
       if (wireTmp) { if (term && term.dataset.t !== wireTmp.from) addWire(wireTmp.from, term.dataset.t); wireTmp = null; drawWires(); e.stopImmediatePropagation(); return; }
       if (term) { const p = svgPt(e); wireTmp = { from: term.dataset.t, x: p.x, y: p.y, sx: e.clientX, sy: e.clientY, down: true, moved: false }; selWire = null; drawWires(); e.stopImmediatePropagation(); return; }
       const w = t.closest("[data-w]");
-      if (w) { selWire = +w.dataset.w; drawWires(); e.stopImmediatePropagation(); return; }
-      if (selWire !== null) { selWire = null; drawWires(); }
+      if (w) { selWire = +w.dataset.w; selComp = null; const p = svgPt(e), o = state.wires[selWire]; wdrag = { o, y0: p.y, off0: o.off || 0 }; drawStatic(); e.stopImmediatePropagation(); return; }
+      if (!t.closest("[data-drag]") && (selWire !== null || selComp !== null)) { selWire = null; selComp = null; drawStatic(); }
     }
     if (t.closest("[data-drag],[data-press],[data-light]")) return;
     if (!state.vbNow) return;
     act = { sx: e.clientX, sy: e.clientY, v: { ...(state.vb || state.vbNow) } };
   });
   addEventListener("pointermove", e => {
+    if (wdrag) { const p = svgPt(e); wdrag.o.off = Math.round((wdrag.off0 + p.y - wdrag.y0) / 3) * 3; drawWires(); }
     if (wireTmp) { const p = svgPt(e); wireTmp.x = p.x; wireTmp.y = p.y; if (Math.hypot(e.clientX - wireTmp.sx, e.clientY - wireTmp.sy) > 6) wireTmp.moved = true; drawWires(); }
     if (act) {
       const r = sv.getBoundingClientRect(), k = Math.max(act.v.w / r.width, act.v.h / r.height);
@@ -214,6 +234,7 @@ function initCircuit() {
   });
   addEventListener("pointerup", e => {
     act = null; sv.style.cursor = "";
+    if (wdrag) { wdrag = null; saveCurrent(); }
     if (wireTmp && wireTmp.down) {
       wireTmp.down = false;
       if (wireTmp.moved) { // arrastró: se une donde soltó, o desaparece si soltó en la nada
@@ -225,8 +246,8 @@ function initCircuit() {
   });
   addEventListener("keydown", e => {
     if (!wiringMode() || !editing() || inField()) return;
-    if (e.key === "Escape") { wireTmp = null; selWire = null; drawWires(); }
-    if ((e.key === "Delete" || e.key === "Backspace") && selWire !== null) { e.preventDefault(); state.wires.splice(selWire, 1); selWire = null; afterCircuitChange(); }
+    if (e.key === "Escape") { wireTmp = null; selWire = null; selComp = null; drawStatic(); }
+    if ((e.key === "Delete" || e.key === "Backspace") && selWire !== null) { e.preventDefault(); deleteWire(selWire); }
   });
 }
 // Al soltar un componente cerca de la protoboard, sus patas se meten en los huecos

@@ -161,8 +161,8 @@ function compArt(c, cx, cy, interactive = true) {
     return `<defs><radialGradient id="${id}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".25" stop-color="${col}" stop-opacity=".9"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs>
       ${on ? `<circle cx="${cx}" cy="${cy - 18}" r="62" fill="url(#${id})" class="led-halo"/>` : ""}
       <line x1="${cx - 8}" y1="${cy + 14}" x2="${cx - 8}" y2="${cy + 44}" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round"/><line x1="${cx + 8}" y1="${cy + 14}" x2="${cx + 8}" y2="${cy + 36}" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round"/>
-      <rect x="${cx - 21}" y="${cy + 6}" width="42" height="9" rx="3" fill="${col}" opacity="${on ? 1 : .55}" stroke="#0002" stroke-width="2"/>
-      <path d="M${cx - 17} ${cy + 7} V${cy - 22} A17 17 0 0 1 ${cx + 17} ${cy - 22} V${cy + 7} Z" fill="${col}" opacity="${on ? 1 : .5}" stroke="${on ? "#fff" : "#0003"}" stroke-width="2"/>
+      <rect x="${cx - 21}" y="${cy + 6}" width="42" height="9" rx="3" fill="${col}" opacity="${on ? 1 : .85}" stroke="#0002" stroke-width="2"/>
+      <path d="M${cx - 17} ${cy + 7} V${cy - 22} A17 17 0 0 1 ${cx + 17} ${cy - 22} V${cy + 7} Z" fill="${col}" opacity="${on ? 1 : .85}" stroke="${on ? "#fff" : "#0003"}" stroke-width="2"/>
       <ellipse cx="${cx - 7}" cy="${cy - 22}" rx="4" ry="9" fill="#fff" opacity="${on ? .85 : .45}"/>`;
   }
   if (c.type === "button") {
@@ -238,15 +238,17 @@ function drawStatic() {
 function drawDyn() {
   const g = $("#dyn"); if (!g) return;
   let s = "";
-  Object.entries(state.pins).forEach(([p, v]) => { const q = pinPos[p]; if (v && q) s += `<circle cx="${q.x}" cy="${q.y}" r="12" fill="#FFE66B" opacity=".7" filter="url(#blur)"/><rect x="${q.x - 4}" y="${q.y - 4}" width="8" height="8" fill="#FFF3A6"/>`; });
+  Object.entries(state.pins).forEach(([p, v]) => { const q = pinPos[p]; if (v && q) s += `<rect x="${q.x - 7}" y="${q.y - 7}" width="14" height="14" rx="3" fill="#FFE66B" stroke="#C98A1F" stroke-width="2"/>`; });
   if (state.pins["13"]) s += `<circle cx="234" cy="172" r="16" fill="#FFD24A" opacity=".8" filter="url(#blur)"/><rect x="226" y="168" width="16" height="8" rx="2" fill="#FFF3A6"/>`;
   if (state.running) s += `<rect x="226" y="186" width="16" height="8" rx="2" fill="#FFE66B" class="blink-tx"/>`;
   state.comps.forEach((c, i) => {
     const [cx, cy] = compPos(c, i), col = LED_COLORS[c.color] || LED_COLORS.rojo;
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<circle cx="${cx}" cy="${cy - 10}" r="62" fill="#1a1550" opacity=".18"/>`;
     if (c.type === "led" && state.pins[c.pin]) s += `<g class="led-rays">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 54}" x2="${cx}" y2="${cy - 70}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 28})"/>`).join("")}</g>`;
-    s += compArt(c, cx, cy - 4);
-    if (wiringMode()) s += (editing() ? `<rect data-drag="${i}" class="drag-hit" x="${cx - 70}" y="${cy - 82}" width="140" height="116" rx="18" fill="#ffffff01" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6"/>` : "") + legsArt(c);
+    const art = compArt(c, cx, cy - 4);
+    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art">${art}</g>${selComp === c.id ? `<rect x="${cx - 70}" y="${cy - 84}" width="140" height="146" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6" pointer-events="none"/>` : ""}`;
+    else s += art;
+    if (wiringMode()) s += legsArt(c);
   });
   g.innerHTML = s;
   animateServos();

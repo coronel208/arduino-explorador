@@ -270,7 +270,7 @@ body.editing .labgrid{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr)!im
 body.editing .stage{order:-1}
 body.editing.code-closed .labgrid{grid-template-columns:minmax(0,1fr)!important}
 body.editing.code-closed .code-area{display:none}
-#board .drag-hit{cursor:grab}
+#board .drag-art{cursor:grab}
 
 #board{touch-action:none}
 .zoom-ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
