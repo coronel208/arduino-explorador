@@ -341,8 +341,30 @@ const EXPERIMENTS = [
 ];
 
 /* ======================= CLASES (pop-ups antes de cada tema) ======================= */
-// Pines libres en todos los retos donde conectas tú (menos el tutorial de conectar del reto 3)
-EXPERIMENTS.forEach(x => { if (x.pick && x.id !== "alarma") { if (!x.free) x.goal += " 🔓 Puedes usar los pines que quieras."; x.free = true; } });
+// Qué tiene que lograr cada reto (sin decir cómo) y pines libres en todos
+const PROBLEMS = {
+ "blink": "El LED tiene que prenderse y apagarse una y otra vez, como un faro, y se debe alcanzar a ver cada parpadeo.",
+ "semaforo": "Necesitamos un semáforo: primero la luz verde, después la amarilla y al final la roja. Nunca dos luces a la vez, y debe repetirse siempre.",
+ "alarma": "¡Los bomberos necesitan una alarma! Una luz roja que se prenda y un zumbador que suene, una y otra vez sin parar.",
+ "melodia": "El zumbador tiene que tocar la escala Do, Re, Mi, Fa, Sol una sola vez cuando el Arduino se enciende, y después quedarse en silencio.",
+ "servo": "El robot tiene que saludar: su brazo (un servo) debe moverse de un lado a otro, con calma, una y otra vez.",
+ "tres": "El LED tiene que parpadear exactamente 3 veces y luego quedarse quieto. ¡Ni 2 ni 4! Trata de no repetir los mismos bloques muchas veces.",
+ "boton": "Queremos una luz mágica: mientras el botón esté presionado, el LED está prendido. Cuando lo sueltas, se apaga. Debe funcionar todas las veces.",
+ "noche": "Una lámpara inteligente: cuando el sensor de luz detecta que está oscuro, el LED se prende solo. Cuando hay luz, se apaga.",
+ "contador": "El LED tiene que parpadear 5 veces, pero el número 5 debe estar guardado en un solo lugar del programa, para poder cambiarlo fácil.",
+ "consola": "Al encender, el Arduino saluda con «Hola» en la consola. Después, cada segundo, escribe cuánta luz mide el sensor.",
+ "c_blink": "El LED tiene que prenderse y apagarse una y otra vez, pero esta vez escrito en código Arduino.",
+ "c_semaforo": "El semáforo de siempre: verde, amarillo y rojo en orden, una luz a la vez, repitiéndose. Ahora en código.",
+ "c_melodia": "El zumbador tiene que tocar Do, Re, Mi, Fa, Sol una sola vez al encender. En código, cada nota es un número (su frecuencia).",
+ "c_boton": "Mientras el botón esté presionado, el LED se prende; cuando lo sueltas, se apaga. En código.",
+ "c_cuenta": "Cuenta regresiva para un cohete: la consola escribe 10, 9, 8 … 1, uno por segundo, y al final «¡Despegue!». Solo una vez.",
+ "c_carrera": "Cuatro LEDs en fila: la luz tiene que correr de un extremo al otro, uno por uno, como una carrera. ¡Intenta no escribir lo mismo 4 veces!",
+ "c_noche": "Una lámpara inteligente en código: el Arduino mide la luz, escribe el valor en la consola y prende el LED cuando está oscuro (valor menor que 400).",
+ "c_barrido": "Un radar: el servo tiene que moverse de 0° a 180° poquito a poco (de 10 en 10 grados). ¡Sin escribir 19 órdenes!",
+ "c_alarma": "Una alarma con botón: cuando lo presionas, la luz roja y el zumbador suenan 3 veces y la consola escribe «¡ALARMA!». Si nadie presiona, todo queda quieto.",
+ "c_dado": "Un dado electrónico: cada vez que presionas el botón, sale un número al azar del 1 al 6 y la consola escribe «Salió: » y el número."
+};
+EXPERIMENTS.forEach(x => { x.goal = PROBLEMS[x.id]; x.free = true; });
 const LESSONS = {
   intro: { name: "Clase: ¿Qué es un programa?", steps: [
     { art: "📜", title: "Un programa es una receta", text: "Un programa es una lista de órdenes que el Arduino hace en orden, una tras otra, como seguir una receta de cocina." },
@@ -471,7 +493,7 @@ const TOURS = {
     { art: "💡", title: "¡Tu primer experimento!", text: "Vamos a hacer parpadear un LED. Mientras lo hacemos, te muestro cada parte del laboratorio y tú la vas usando. Cuando haya que hacer algo, «Siguiente» se activa solo cuando lo logres." },
     { art: "📜", title: "¿Qué es un programa?", text: "Un programa es una lista de órdenes que el Arduino hace en orden, una tras otra, como seguir una receta de cocina. Aquí las órdenes son bloques de colores." },
     { target: "#board", title: "Tu tarjeta Arduino", text: "Es la misma tarjeta de la foto, pero dibujada. A la derecha está el LED rojo: el cable de color muestra que está conectado al pin 13." },
-    { target: ".labbar", title: "La barra del reto", text: "Aquí ves qué reto estás haciendo y qué tienes que lograr. «📋 Pasos» tiene las instrucciones si te pierdes." },
+    { target: ".labbar", title: "La barra del reto", text: "Aquí ves qué reto estás haciendo y qué tienes que lograr. «🎯 Reto» te recuerda qué tiene que lograr tu programa." },
     { target: ".blocklyToolboxDiv", title: "Las cajas de bloques", text: "Cada caja guarda bloques de un tipo. En cada reto solo verás las cajas que necesitas, y se irán desbloqueando nuevas a medida que avances. Hoy tienes dos: Luces y Esperar." },
     { target: ".row-luces", title: "💡 La caja «Luces»", text: "Sirve para encender y apagar LEDs. En cada bloque eliges el pin donde está conectado el LED.", block: ["💡 encender LED pin 13", "#3FAE49"], code: "digitalWrite(13, HIGH);" },
     { target: ".row-esperar", title: "⏳ La caja «Esperar»", text: "Luces y Esperar van juntas: el Arduino es tan rápido que, si enciendes y apagas sin esperar, ¡no alcanzas a ver la luz! «Esperar» le dice: quédate así un momento.", block: ["⏳ esperar 1 segundos", "#8E6CEF"], code: "delay(1000);  // 1000 ms = 1 segundo" },
@@ -502,8 +524,8 @@ const TOURS = {
   ] },
   connect: { name: "Cómo conectar componentes", steps: [
     { target: "#freeTools", title: "🔌 El panel para conectar", text: "Aquí conectas componentes a la tarjeta: 1) elige el componente, 2) si es un LED elige su color, 3) elige el pin y 4) toca «➕ Conectar»." },
-    { target: "#freeTools", title: "Conecta el zumbador", text: "Elige «🔊 Zumbador», el pin 8, y toca ➕ Conectar.", wait: "hasBuzzer8" },
-    { target: "#freeTools", title: "Conecta el LED rojo", text: "Ahora elige «💡 LED», color rojo, pin 12, y toca ➕ Conectar.", wait: "hasLed12" },
+    { target: "#freeTools", title: "Conecta el zumbador", text: "Elige «🔊 Zumbador», el pin que quieras (por ejemplo el 8), y toca ➕ Conectar.", wait: "hasBuzzer8" },
+    { target: "#freeTools", title: "Conecta el LED rojo", text: "Ahora elige «💡 LED», color rojo, el pin que quieras, y toca ➕ Conectar. Recuerda: en tus bloques usa el mismo pin donde conectaste.", wait: "hasLed12" },
     { target: "#board", title: "¡Mira los cables!", text: "Cada componente aparece con su cable de color hasta el pin que elegiste. Si te equivocas, toca la ✖ del componente en el panel para quitarlo." },
   ] },
   editor: { name: "El editor de código", steps: [

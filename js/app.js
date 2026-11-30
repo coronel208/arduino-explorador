@@ -182,11 +182,16 @@ function compArt(c, cx, cy, interactive = true) {
         + `<rect x="${cx - 34}" y="${cy + 26}" width="68" height="20" rx="10" fill="#E5559A"/><text x="${cx}" y="${cy + 41}" font-size="12" fill="#fff" text-anchor="middle" ${F}>♪ ${esc(snd)}</text>` : ""}`;
   }
   if (c.type === "servo") {
-    const deg = state.servo[c.pin] ?? 90, hx = cx - 20, hy = cy - 20;
-    return `<rect x="${cx - 58}" y="${cy - 8}" width="116" height="12" rx="4" fill="#2f66b8"/><rect x="${cx - 46}" y="${cy - 30}" width="92" height="50" rx="7" fill="#3B7DD8"/>
-      <text x="${cx + 18}" y="${cy + 8}" font-size="11" fill="#d6e6ff" ${F}>SERVO</text>
-      <g style="transition:transform .3s" transform="rotate(${90 - deg} ${hx} ${hy})"><rect x="${hx - 6}" y="${hy - 46}" width="12" height="50" rx="6" fill="#fff" stroke="#22313F" stroke-width="2"/></g>
-      <circle cx="${hx}" cy="${hy}" r="10" fill="#fff" stroke="#22313F" stroke-width="2"/>
+    const target = state.servo[c.pin] ?? 90, deg = Math.round(servoShown[c.pin] ?? target), hx = cx - 20, hy = cy - 16, moving = Math.abs(deg - target) > 1;
+    const arc = a => [hx + 48 * Math.cos(Math.PI * a / 180), hy - 48 * Math.sin(Math.PI * a / 180)];
+    const [ax, ay] = arc(deg);
+    return `<path d="M${hx - 48} ${hy} A48 48 0 0 1 ${hx + 48} ${hy}" fill="none" stroke="#3B7DD8" stroke-width="2" stroke-dasharray="3 5" opacity=".5"/>
+      <rect x="${cx - 62}" y="${cy - 4}" width="124" height="12" rx="4" fill="#2f66b8"/><rect x="${cx - 48}" y="${cy - 26}" width="96" height="54" rx="8" fill="#3B7DD8"/><rect x="${cx - 48}" y="${cy - 26}" width="96" height="10" rx="5" fill="#ffffff30"/>
+      <text x="${cx + 22}" y="${cy + 14}" font-size="11" fill="#d6e6ff" ${F}>SERVO</text>
+      <path d="M${hx} ${hy} L${ax} ${ay}" stroke="${moving ? "#FFC93C" : "#ffffff00"}" stroke-width="16" stroke-linecap="round" opacity=".35"/>
+      <g transform="rotate(${-deg} ${hx} ${hy})"><rect x="${hx - 4}" y="${hy - 7}" width="56" height="14" rx="7" fill="#fff" stroke="#22313F" stroke-width="2"/><rect x="${hx - 30}" y="${hy - 5}" width="30" height="10" rx="5" fill="#fff" stroke="#22313F" stroke-width="2"/>
+        ${[14, 26, 38].map(d => `<circle cx="${hx + d}" cy="${hy}" r="2" fill="#9aa3ad"/>`).join("")}</g>
+      <circle cx="${hx}" cy="${hy}" r="9" fill="#fff" stroke="#22313F" stroke-width="2"/><circle cx="${hx}" cy="${hy}" r="3" fill="#22313F"/>
       <rect x="${cx + 8}" y="${cy - 54}" width="46" height="20" rx="10" fill="#3B7DD8"/><text x="${cx + 31}" y="${cy - 39}" font-size="12" fill="#fff" text-anchor="middle" ${F}>${deg}°</text>`;
   }
   if (c.type === "ldr") {
@@ -228,9 +233,31 @@ function drawDyn() {
   state.comps.forEach((c, i) => {
     const [cx, cy] = SLOTS[i];
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<rect x="${cx - 84}" y="${cy - 74}" width="168" height="148" rx="18" fill="#1a1550" opacity=".18"/>`;
+    if (c.type === "led" && state.pins[c.pin]) {
+      const col = LED_COLORS[c.color] || LED_COLORS.rojo;
+      s += `<rect x="${cx - 84}" y="${cy - 74}" width="168" height="148" rx="18" fill="${col}" opacity=".22"/>
+        <g class="led-rays">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 50}" x2="${cx}" y2="${cy - 66}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 24})"/>`).join("")}</g>`;
+    }
     s += compArt(c, cx, cy - 4);
   });
   g.innerHTML = s;
+  animateServos();
+}
+// El servo gira poco a poco hasta el ángulo pedido (animación)
+const servoShown = {};
+let servoAnim = 0;
+function animateServos() {
+  if (servoAnim) return;
+  const busy = state.comps.some(c => c.type === "servo" && Math.abs((servoShown[c.pin] ?? 90) - (state.servo[c.pin] ?? 90)) > 0.5);
+  if (!busy) return;
+  servoAnim = requestAnimationFrame(() => {
+    servoAnim = 0;
+    state.comps.filter(c => c.type === "servo").forEach(c => {
+      const t = state.servo[c.pin] ?? 90, cur = servoShown[c.pin] ?? 90, d = t - cur;
+      servoShown[c.pin] = Math.abs(d) < 1 ? t : cur + Math.sign(d) * Math.max(1, Math.min(Math.abs(d), 6 * (state.speed || 1)));
+    });
+    drawDyn();
+  });
 }
 $("#board").addEventListener("pointerdown", e => {
   const p = e.target.closest("[data-press]"), l = e.target.closest("[data-light]");
@@ -527,7 +554,7 @@ function openMission(id, fresh, quiet) {
   else loadBlocks(fresh ? program() : store.get("prog." + x.id, program()));
   $("#console").hidden = !showConsole();
   renderLabbar(); renderCompTools(); drawStatic();
-  say(`${x.icon} ${x.title}. ${x.guided ? "Toca 📋 Pasos si necesitas ayuda." : "Este reto es sin pasos: ¡confío en ti! 💪"}`);
+  say(`${x.icon} ${x.title}. Toca 🎯 Reto para recordar qué tiene que lograr tu programa.`);
   if (!quiet) { const q = missionIntros(x); setTimeout(() => gold(x.id) ? runQueue(q) : missionCard(x, () => runQueue(q)), 250); }
 }
 function renderLabbar() {
@@ -537,9 +564,9 @@ function renderLabbar() {
     $("#missionPick").innerHTML = `<select id="missionSel" aria-label="Reto">${LEVELS.map(L => `<optgroup label="Nivel ${L.n} · ${L.name} (${L.mode === "code" ? "código" : "bloques"})${levelOpen(L.n) ? "" : " 🔒"}">${levelOf(L.n).map(opt).join("")}</optgroup>`).join("")}</select>
       <span class="lvl-pill" style="background:${LEVELS[x.level - 1].color}">Nivel ${x.level}${x.guided ? "" : " · sin ayuda"}</span><span class="goal">${x.goal}</span>`;
     $("#missionSel").onchange = e => openMission(e.target.value);
-    $("#labActions").innerHTML = `<button class="btn yellow sm" id="stepsBtn">${x.guided ? "📋 Pasos" : "💡 Pistas"}</button><button class="btn go sm" id="checkBtn">✅ Comprobar</button>
+    $("#labActions").innerHTML = `<button class="btn yellow sm" id="stepsBtn">🎯 Reto</button><button class="btn go sm" id="checkBtn">✅ Comprobar</button>
       <button class="btn ghost sm" id="solBtn">🔑 Solución</button><button class="btn ghost sm" id="resetBtn">🔄</button>`;
-    $("#stepsBtn").onclick = showSteps; $("#checkBtn").onclick = checkMission;
+    $("#stepsBtn").onclick = () => missionCard(x, () => {}); $("#checkBtn").onclick = checkMission;
     $("#solBtn").onclick = () => modal("🔑 ¿Ver la solución?", "<p class='big-p'>Intenta primero tú solo. Si la ves, igual puedes ganar la ⭐ al comprobar, ¡pero el que aprende eres tú!</p>", [["Sí, mostrarla", "yellow", () => {
       stop(); x.comps.forEach(n => { if (!state.comps.some(c => c.type === n.type && c.pin === n.pin) && state.comps.length < 6) state.comps.push(clone(n)); });
       if (x.mode === "code") loadCode(x.solutionCode); else loadBlocks(x.solution()); renderCompTools(); drawStatic(); saveCurrent(); }]]);
@@ -595,6 +622,7 @@ function diagnose(x, res) {
 }
 function goldList(x) {
   let l = []; try { l = x.check([], { ws, src: "" }).map(q => q[1]); } catch {}
+  l = l.filter(t => !/^(Usas|Definiste|Le diste)/.test(t));
   if (x.free) l = l.map(t => t.replace(/ (del|en el) pin A?\d+/g, "").replace(/ \(pin A?\d+\)/g, ""));
   return [...(x.pick ? [(x.free ? "🔓 Conectar en los pines que TÚ elijas: " : "Conectar: ") + x.comps.map(n => `${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""}${x.free ? "" : " en pin " + n.pin}`).join(", ")] : []), ...l];
 }
@@ -603,7 +631,7 @@ function missionCard(x, then) {
   modal(`${x.icon} Reto ${EXPERIMENTS.indexOf(x) + 1}: ${x.title}`, `<div class="mcard"><p class="big-p">${x.goal}</p><div class="stars-need">
     <div class="need-box g"><b>⭐ Para ganar la estrella:</b><ul>${goldList(x).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
     <div class="need-box b"><b>💙 Estrella azul (reto extra):</b> ${x.extraText}<br><small>Primero gana la ⭐, luego haz el extra y vuelve a tocar ✅ Comprobar.</small></div></div>
-    <p>${x.guided ? "Si te pierdes, toca 📋 Pasos." : "Este reto es sin pasos: ¡confío en ti! 💪 (hay 💡 Pistas)"}</p></div>`, [["¡Vamos! 🚀", "go", then]]);
+    <p>Tú decides cómo hacerlo 💪. Si te equivocas varias veces al comprobar, Chispi te dará una pista 🔎.</p></div>`, [["¡Vamos! 🚀", "go", then]]);
 }
 function showSteps() {
   const x = state.exp;
@@ -621,7 +649,7 @@ function openInvento(v) {
   say("¡Modo inventor! Conecta componentes y crea lo que imagines 🎨");
 }
 function renderCompTools() {
-  const show = state.mode === "free" || state.exp?.pick;
+  const show = state.mode === "free" || state.exp?.free;
   if (!show) { $("#freeTools").innerHTML = ""; return; }
   const used = state.comps.map(c => c.pin);
   $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
@@ -664,12 +692,12 @@ const WAITS = {
   fast1: () => loopBlocks().filter(b => b.type === "wait_sec").some(waitFast),
   fast2: () => { const w = loopBlocks().filter(b => b.type === "wait_sec"); return w.length >= 2 && w.every(waitFast); },
   stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink") && $("#modal").hidden,
-  hasBuzzer8: () => state.comps.some(c => c.type === "buzzer" && c.pin === "8"), hasLed12: () => state.comps.some(c => c.type === "led" && c.pin === "12"),
+  hasBuzzer8: () => state.comps.some(c => c.type === "buzzer"), hasLed12: () => state.comps.some(c => c.type === "led"),
 };
 const waitFast = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return b.getFieldValue("UNIT") === "ms" ? n <= 250 : n <= 0.25; };
 const WAIT_MSG = { fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar, mira tus resultados y cierra la ventana",
   stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar, mira tu 💙 y cierra la ventana",
-  hasBuzzer8: "Conecta un zumbador en el pin 8", hasLed12: "Conecta un LED en el pin 12" };
+  hasBuzzer8: "Conecta un zumbador", hasLed12: "Conecta un LED" };
 const tour = { key: null, i: 0, seen: new Set(), timer: null, poll: null };
 const tourDef = k => k.startsWith("lesson:") ? LESSONS[k.slice(7)]
   : k.startsWith("cat:") ? (CAT_INTRO[k.slice(4)] && { name: "Caja nueva", steps: [{ target: ".row-" + k.slice(4), ...CAT_INTRO[k.slice(4)] }] }) : TOURS[k];

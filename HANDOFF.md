@@ -21,3 +21,5 @@
 - Retos con `free: true`: el niño elige pines; `pinMap` empareja por tipo y orden, remapea botón/oscuridad de prueba y eventos. Pendiente: merge a main.
 - Rama claude/velocidad-sonido: indicador xN de velocidad, sonido mas fuerte con resume, texto "Conecta tus componentes" grande.
 - Rama claude/pistas-pines: pines libres en todos los retos donde conectas (menos reto 3); tras 2 fallos, diagnose() senala el bloque/linea del error.
+- Rama claude/reto-servo-leds: PROBLEMS (que lograr, sin como) reemplaza goal; boton 🎯 Reto en vez de Pasos; pines libres en todos los retos; servo animado; LEDs con brillo y rayos; iconos ciclos/decisiones.
+- Ideas futuras: protoboard y laboratorio mas amplio en Mis inventos; version movil.
