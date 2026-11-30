@@ -41,3 +41,8 @@
 - Evaluacion: solo se pide que funcione; las revisiones de 'como' (HOW_RE) pasan al reto extra.
 - Revertido: los retos que piden ciclo/variable/for/random lo exigen para la estrella (decision del usuario).
 - Cables acomodados a mano: cualquier tramo se arrastra (w.pts, v0/v1; codo corto en las puntas); boton ↺ vuelve al orden automatico.
+
+## Clic derecho y patas en el aire (rama claude/protoboard)
+- Clic derecho en cable: color, ↺ ordenar solo, borrar. En componente: qué le falta, color (LED), valor 220Ω/1kΩ/10kΩ (resistencia, solo visual), clase, borrar. En modo vista solo info.
+- snapComp busca el hueco más cercano donde entren TODAS las patas (antes fallaba en silencio si una caía en el espacio sin hueco de las filas + / −).
+- analyzeCirc avisa "pata en el aire" y "patas unidas entre sí" (misma columna o fila).

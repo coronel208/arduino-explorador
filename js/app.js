@@ -198,8 +198,8 @@ function compArt(c, cx, cy, interactive = true) {
     const y = cy + 4;
     return `<path d="M${cx - 36} ${y + 44} H${cx - 22} M${cx + 22} ${y + 44} H${cx + 36}" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round"/>
       <rect x="${cx - 23}" y="${y + 35}" width="46" height="18" rx="8" fill="#E8C99B" stroke="#B8935E" stroke-width="2"/>
-      ${[["#D33", -13], ["#D33", -5], ["#7A4A1E", 3], ["#C9A227", 14]].map(([col, d]) => `<rect x="${cx + d - 2}" y="${y + 35}" width="5" height="18" fill="${col}"/>`).join("")}
-      <text x="${cx}" y="${y + 28}" font-size="13" fill="#5f6b76" text-anchor="middle" ${F}>220 Ω</text>`;
+      ${[...(OHMS[c.ohms] || OHMS[220]).bands, "#C9A227"].map((col, j) => `<rect x="${cx + [-13, -5, 3, 14][j] - 2}" y="${y + 35}" width="5" height="18" fill="${col}"/>`).join("")}
+      <text x="${cx}" y="${y + 28}" font-size="13" fill="#5f6b76" text-anchor="middle" ${F}>${(OHMS[c.ohms] || OHMS[220]).t}</text>`;
   }
   if (c.type === "ldr") {
     const dk = (state.light[c.pin] ?? 900) < 400;
