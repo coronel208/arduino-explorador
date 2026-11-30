@@ -29,3 +29,4 @@
 - Protoboard: `useBB()`, `bbStatic()` en app.js. Misiones desde «Tres parpadeos» (`x.bb`), opcional en Mis inventos (botón 🔲). Clase `lesson:protoboard` (data.js), botón ❓ Protoboard.
 - Botón ⛶ Agrandar (body.big-stage) y menú ☰ Más en Mis inventos.
 - Pendiente: mover componentes a mano en la protoboard, versión móvil, merge a main (preguntar).
+- Señales a pines sin componente ya no cuentan en Comprobar (evita 💙 falsa). Texto del botón legible y no seleccionable.

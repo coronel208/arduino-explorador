@@ -267,3 +267,4 @@ body.top-hidden{--top:0px}body.top-hidden .topbar{display:none}
 .more .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:#fff;border-radius:16px;box-shadow:0 10px 30px #0003;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:200px}
 .more .menu .btn{justify-content:flex-start;width:100%}
 body.big-stage .labgrid{grid-template-columns:minmax(0,.75fr) minmax(420px,1.6fr)!important}
+#board text{user-select:none;-webkit-user-select:none}#board{user-select:none;-webkit-user-select:none}

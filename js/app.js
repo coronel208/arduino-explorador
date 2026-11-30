@@ -172,7 +172,7 @@ function compArt(c, cx, cy, interactive = true) {
       <rect x="${cx - 30}" y="${cy - 44}" width="60" height="60" rx="8" fill="#2b2b2b"/>
       <circle cx="${cx}" cy="${cy - 14}" r="${pr ? 17 : 20}" fill="${pr ? "#B42F22" : "#E24B4A"}" stroke="#151515" stroke-width="4"/>
       <circle cx="${cx - 6}" cy="${cy - 21}" r="5" fill="#fff" opacity="${pr ? .2 : .5}"/></g>
-      <text x="${cx}" y="${cy + 34}" font-size="11" fill="#5f6b76" text-anchor="middle" ${F}>${pr ? "¡presionado!" : "mantén presionado"}</text>`;
+      <text x="${cx}" y="${cy + 34}" font-size="15" fill="#22313F" text-anchor="middle" ${F}>${pr ? "¡presionado!" : "mantén presionado"}</text>`;
   }
   if (c.type === "buzzer") {
     const snd = state.sounding[c.pin];
@@ -549,6 +549,7 @@ async function checkMission() {
   const toKid = t => t.replace(/pin (A?\d+)/g, (m, p) => "pin " + (map[p] || p));
   const attempt = async test => {
     const env = testEnv({ ...test, btn: rk(test.btn), dark: rk(test.dark) }); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; }
+    env.ev = env.ev.filter(e => !e.pin || state.comps.some(c => c.pin === e.pin)); // señales a pines sin nada conectado no cuentan
     env.ev.forEach(e => { if (!e.pin || !x.free) return; e.pin = inv[e.pin] || (map[e.pin] ? "sin-" + e.pin : e.pin); });
     const res = [...(x.pick ? [[!need.length, "Conectaste los componentes correctos", "Te falta conectar: " + need.map(n => `${COMPONENTS[n.type].name}${x.free ? "" : " en pin " + n.pin}`).join(", ")]] : []), ...x.check(env.ev, ctx)];
     return { env, res: res.map(q => q.map(v => typeof v === "string" ? toKid(v) : v)) };
