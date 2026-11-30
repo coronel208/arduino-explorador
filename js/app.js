@@ -170,9 +170,9 @@ function compArt(c, cx, cy, interactive = true) {
     return `<g class="${interactive ? "comp" : ""}" data-press="${c.pin}">
       ${[[-30, -30], [22, -30], [-30, 22], [22, 22]].map(([a, b]) => `<rect x="${cx + a}" y="${cy - 14 + b}" width="8" height="16" rx="2" fill="#B8BEC6"/>`).join("")}
       <rect x="${cx - 30}" y="${cy - 44}" width="60" height="60" rx="8" fill="#2b2b2b"/>
-      <circle cx="${cx}" cy="${cy - 14}" r="${pr ? 17 : 20}" fill="${pr ? "#B42F22" : "#E24B4A"}" stroke="#151515" stroke-width="4"/>
-      <circle cx="${cx - 6}" cy="${cy - 21}" r="5" fill="#fff" opacity="${pr ? .2 : .5}"/></g>
-      <text x="${cx}" y="${cy + 34}" font-size="15" fill="#22313F" text-anchor="middle" ${F}>${pr ? "¡presionado!" : "mantén presionado"}</text>`;
+      <circle class="${pr ? "" : "btn-idle"}" cx="${cx}" cy="${cy - 14}" r="${pr ? 16 : 20}" fill="${pr ? "#B42F22" : "#E24B4A"}" stroke="#151515" stroke-width="4"/>
+      ${pr ? `<circle class="press-ring" cx="${cx}" cy="${cy - 14}" r="24" fill="none" stroke="#FFC93C" stroke-width="4"/>` : ""}
+      <circle cx="${cx - 6}" cy="${cy - 21}" r="5" fill="#fff" opacity="${pr ? .2 : .5}"/></g>`;
   }
   if (c.type === "buzzer") {
     const snd = state.sounding[c.pin];
@@ -193,6 +193,13 @@ function compArt(c, cx, cy, interactive = true) {
         ${[14, 26, 38].map(d => `<circle cx="${hx + d}" cy="${hy}" r="2" fill="#9aa3ad"/>`).join("")}</g>
       <circle cx="${hx}" cy="${hy}" r="9" fill="#fff" stroke="#22313F" stroke-width="2"/><circle cx="${hx}" cy="${hy}" r="3" fill="#22313F"/>
       <rect x="${cx + 8}" y="${cy - 54}" width="46" height="20" rx="10" fill="#3B7DD8"/><text x="${cx + 31}" y="${cy - 39}" font-size="12" fill="#fff" text-anchor="middle" ${F}>${deg}°</text>`;
+  }
+  if (c.type === "resistor") {
+    const y = cy + 4;
+    return `<path d="M${cx - 36} ${y + 44} H${cx - 22} M${cx + 22} ${y + 44} H${cx + 36}" stroke="#A8B0B8" stroke-width="4" stroke-linecap="round"/>
+      <rect x="${cx - 23}" y="${y + 35}" width="46" height="18" rx="8" fill="#E8C99B" stroke="#B8935E" stroke-width="2"/>
+      ${[["#D33", -13], ["#D33", -5], ["#7A4A1E", 3], ["#C9A227", 14]].map(([col, d]) => `<rect x="${cx + d - 2}" y="${y + 35}" width="5" height="18" fill="${col}"/>`).join("")}
+      <text x="${cx}" y="${y + 28}" font-size="13" fill="#5f6b76" text-anchor="middle" ${F}>220 Ω</text>`;
   }
   if (c.type === "ldr") {
     const dk = (state.light[c.pin] ?? 900) < 400;
@@ -246,7 +253,7 @@ function drawDyn() {
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<circle cx="${cx}" cy="${cy - 10}" r="62" fill="#1a1550" opacity=".18"/>`;
     if (c.type === "led" && state.pins[c.pin]) s += `<g class="led-rays">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 54}" x2="${cx}" y2="${cy - 70}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 28})"/>`).join("")}</g>`;
     const art = compArt(c, cx, cy - 4);
-    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art">${art}</g>${selComp === c.id ? `<rect x="${cx - 70}" y="${cy - 84}" width="140" height="146" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6" pointer-events="none"/>` : ""}`;
+    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art">${art}</g>${selComp === c.id ? `<rect x="${cx - 70}" y="${cy - 84}" width="140" height="146" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6" pointer-events="none"/>${c.type === "led" ? ledPalette(c) : ""}` : ""}`;
     else s += art;
     if (wiringMode()) s += legsArt(c);
   });
@@ -533,7 +540,7 @@ async function checkMission() {
   const body = `${sol ? `<div class="clue">👀 <b>Viste la solución</b>, así que esta vez no hay estrellas. Toca 🔄 para empezar de nuevo y hazlo tú solo: ¡así ganas la ⭐ y la 💙!</div>` : ""}<div class="score">${all && !sol ? `<span class="st g ${wasGold ? "" : "new"}">★</span>` : `<span class="st off">★</span>`}${(ex && !sol) || blue(x.id) ? `<span class="st b ${ex && !wasBlue ? "new" : ""}">★</span>` : `<span class="st off">★</span>`}</div>
     ${clue ? `<div class="clue">🔎 <b>Chispi encontró dónde está el problema:</b><br>${clue}</div>` : ""}
     <ul class="result">${res.map(([good, msg, hint]) => `<li class="${good ? "ok" : "bad"}">${good ? "✅" : "❌"} ${msg}${good ? "" : `<small>💡 ${hint}</small>`}</li>`).join("")}
-    ${all ? `<li class="${ex ? "blue" : "extra"}">${ex ? "💙" : "⬜"} <b>Reto extra:</b> ${x.extraText}${ex ? "<small>¡Ganaste la estrella azul!</small>" : "<small>Hazlo y vuelve a comprobar para ganar la 💙</small>"}</li>` : ""}</ul>`;
+    ${all ? `<li class="${ex ? "blue" : "extra"}">${ex ? "💙" : "⬜"} <b>Reto extra:</b> ${toKid(x.extraText)}${ex ? "<small>¡Ganaste la estrella azul!</small>" : "<small>Hazlo y vuelve a comprobar para ganar la 💙</small>"}</li>` : ""}</ul>`;
   if (sol) say("Funciona, pero viste la solución 👀. Empieza de nuevo con 🔄 y hazlo tú para ganar las estrellas.");
   else say(all ? (ex ? "¡Increíble! ⭐ + 💙 ¡Coleccionaste las dos estrellas!" : "¡Reto cumplido! ⭐ ¿Te animas al reto extra por la 💙?") : `Vas bien: ${ok} de ${res.length}. Lee las pistas 💡.`);
   renderLabbar();
@@ -613,7 +620,7 @@ function pinMap(x) {
 // Después de varios intentos fallidos, busca dónde está el error y cómo arreglarlo
 function diagnose(x, res) {
   const pins = state.comps.map(c => c.pin);
-  const loose = wiringMode() && state.comps.find(c => !c.pin);
+  const loose = wiringMode() && state.comps.find(c => !c.pin && c.type !== "resistor");
   if (loose) return `Tu <b>${COMPONENTS[loose.type].icon} ${COMPONENTS[loose.type].name}</b> no está bien conectado: ${(state.circ?.info[loose.id] || []).join("; ")}. Toca «✏️ Editar circuito» y revisa sus cables.`;
   const missing = x.comps.filter(n => !state.comps.some(c => c.type === n.type));
   if (missing.length) return `Falta conectar: <b>${missing.map(n => COMPONENTS[n.type].icon + " " + COMPONENTS[n.type].name).join(", ")}</b>. Toca «✏️ Editar circuito» y usa el panel «🔌 Conectar».`;
@@ -664,7 +671,7 @@ function renderCompTools() {
   const show = state.mode === "free" || state.exp?.free;
   if (!show) { $("#freeTools").innerHTML = ""; return; }
   const used = state.comps.map(c => c.pin);
-  $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
+  $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).filter(([, c]) => c.pins !== "none").map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
     <select id="cColor" aria-label="Color">${Object.keys(LED_COLORS).map(c => `<option>${c}</option>`).join("")}</select>
     <select id="cPin" aria-label="Pin"></select><button class="btn ghost sm" id="pin01" title="¿Y los pines 0 y 1?">❓ 0 y 1</button><button class="btn go sm" id="addComp">➕ Conectar</button>
     ${state.comps.map((c, i) => `<span class="chip" style="border-color:${WIRE[i]}">${COMPONENTS[c.type].icon} ${c.pin}<button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}`;
@@ -816,6 +823,7 @@ $("#helpBtn").onclick = () => startTour(toursDone().includes("board") ? "sim" : 
 // Dos vistas: «ver» (código a la izquierda, circuito a la derecha) y «editar» (circuito grande a la izquierda, código a la derecha que se abre y cierra)
 function setEditing(on) {
   document.body.classList.toggle("editing", on);
+  if (on) { document.body.classList.add("code-closed"); $("#codeShow").textContent = "⌨️ Abrir código"; }
   $("#editBtn").textContent = on ? "✅ Listo" : "✏️ Editar circuito";
   document.body.classList.toggle("top-hidden", on || !!store.get("topHidden", false));
   drawStatic(); setTimeout(() => { refreshEditors(); placeTour(); try { if (state.editor === "blocks") ws.scrollCenter(); } catch {} }, 80);

@@ -25,6 +25,7 @@ const COMPONENTS = {
   buzzer: { name: "Zumbador", icon: "🔊", pins: "digital", photo: "buzzer", info: "Hace sonidos y notas musicales con tone()." },
   servo:  { name: "Servo", icon: "🦾", pins: "digital", photo: "servo", info: "Un motorcito que gira al ángulo exacto que le digas (0° a 180°)." },
   ldr:    { name: "Sensor de luz", icon: "☀️", pins: "analog", photo: "ldr", info: "Mide cuánta luz hay. Va en los pines analógicos A0 a A5." },
+  resistor: { name: "Resistencia", icon: "🟫", pins: "none", photo: null, info: "Frena un poco la electricidad para proteger al LED. Se mide en ohmios (Ω): para un LED se usa una de 220 Ω." },
 };
 const LED_COLORS = { rojo: "#FF3B3B", amarillo: "#FFD21F", verde: "#2EE05F", azul: "#3B8BFF", rosado: "#FF5FD0", blanco: "#F4FBFF" };
 
@@ -321,6 +322,16 @@ const EXPERIMENTS = [
 ];
 
 /* ======================= CLASES (pop-ups antes de cada tema) ======================= */
+// Solo cuenta que FUNCIONE: las revisiones de «cómo» (usar un ciclo, una variable, random…) pasan al reto extra 💙
+const HOW_RE = /^(Usas|Definiste|Le diste)/;
+const HOW_TEXT = { tres: "hazlo con el bloque «repetir»", contador: "guarda el número en una variable y úsala en el ciclo", c_carrera: "usa un ciclo for", c_barrido: "usa un ciclo for", c_dado: "usa random()" };
+EXPERIMENTS.forEach(x => {
+  if (!HOW_TEXT[x.id]) return;
+  const check = x.check, extra = x.extra;
+  x.check = (ev, c) => check(ev, c).filter(r => !HOW_RE.test(r[1]));
+  x.extra = (ev, c) => check(ev, c).filter(r => HOW_RE.test(r[1])).every(r => r[0]) && extra(ev, c);
+  x.extraText += " Y además, " + HOW_TEXT[x.id] + ".";
+});
 // Reglas para todos los retos: pines libres (free) y, desde el nivel 2, protoboard con cables a mano (bb)
 EXPERIMENTS.forEach(x => { x.free = true; x.bb = x.level >= 2; });
 // Cómo reconocer + y − y cómo se conecta cada componente
@@ -330,8 +341,15 @@ const COMP_HOWTO = {
   button: "No tiene + ni −: se puede poner de cualquier lado. Una pata va a un pin y la otra a 5V.",
   servo: "Tiene 3 cables: café o negro = − (GND), rojo = + (5V) y naranja o amarillo = señal (va a un pin).",
   ldr: "No tiene + ni −. Una pata va a 5V y la otra a un pin analógico (A0 a A5).",
+  resistor: "No tiene + ni −. Va «en el camino» del LED: entre el pin y la pata + del LED (o entre la pata − y GND).",
 };
 const LESSONS = {
+  comp_resistor: { name: "Componente: la resistencia", steps: [
+    { art: "🟫", title: "Un freno para la electricidad", text: "La resistencia deja pasar menos electricidad. Así protege al LED: sin ella, en la vida real, el LED se calienta y se quema." },
+    { art: "🎨", title: "Sus rayas de colores", text: "Las rayas dicen cuánto frena. Rojo, rojo, café = 220 Ω (ohmios): la que se usa con un LED." },
+    { art: "↔️", title: "No tiene lado", text: "La resistencia no tiene + ni −: la puedes poner de cualquier lado." },
+    { art: "🔌", title: "Cómo se conecta", text: "Va en el camino del LED: el cable del pin llega a una pata de la resistencia, y la otra pata va a la misma columna de la pata + del LED. Si el LED no tiene resistencia, Chispi te avisa." },
+  ] },
   comp_led: { name: "Componente: el LED", steps: [
     { art: "💡", title: "El LED tiene lado", text: "La electricidad pasa por el LED en un solo sentido. Si lo pones al revés, no prende (¡pero no se daña!)." },
     { art: "📏", title: "¿Cuál es el +?", text: "La pata LARGA es el + (ánodo). La pata corta es el − (cátodo). Además, el borde del LED tiene un lado plano: ese lado es el −. En el simulador la pata + tiene un doblez para que se vea más larga." },

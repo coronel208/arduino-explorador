@@ -37,3 +37,5 @@
 - Limpieza: protoboard (bbArt) y arrastre movidos a circuit.js; fuera showSteps, bbPos/bbSnap, useBB, PROBLEMS (metas ahora dentro de cada reto), steps sin uso, CSS duplicado (labgrid, board-wrap, blockly, selects) y secciones con nombre.
 - Estructura: data.js (datos, retos, clases, tours) · blocks.js (bloques) · circuit.js (protoboard y cables) · app.js (vistas, simulador, laboratorio, tours) · cloud.js (cuentas).
 - Cables en 90° (wireRoute: carriles por cable, rodean la tarjeta por la derecha); arrastrar un cable mueve su tramo principal (w.off). Seleccion de componente/protoboard (selComp) con contorno solo al seleccionar; agarre por la forma (drag-art). Zoom de rueda suave. Pines HIGH nitidos, LED apagado sin transparencia.
+- Resistencia (LEGS.resistor, une sus patas; aviso warn si el LED no tiene). Colores de cable y LED al seleccionar. Etiqueta clicable (showWhy). Boton con animacion sin texto. Editar abre con codigo cerrado. Cables: tramo vertical de la derecha movible (offX).
+- Evaluacion: solo se pide que funcione; las revisiones de 'como' (HOW_RE) pasan al reto extra.

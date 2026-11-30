@@ -279,3 +279,6 @@ body.editing.code-closed .code-area{display:none}
 .term.leg{fill:#8a939c;stroke:#fff;stroke-width:1.5}.term.leg:hover{fill:#5BC85B}
 body:not(.editing) .term,body:not(.editing) .wire{pointer-events:none}.wire{cursor:pointer}
 .howto{background:#EAF6FF;border-radius:12px;padding:8px 10px;font-size:14px}
+.btn-idle{animation:btnIdle 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes btnIdle{50%{transform:scale(1.08)}}
+.press-ring{animation:ring .6s ease-out infinite;transform-box:fill-box;transform-origin:center;pointer-events:none}@keyframes ring{from{transform:scale(.8);opacity:1}to{transform:scale(1.6);opacity:0}}
+#board .why{cursor:pointer}
