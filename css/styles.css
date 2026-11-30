@@ -269,10 +269,17 @@ body.top-hidden{--top:0px}body.top-hidden .topbar{display:none}
 body.big-stage .labgrid{grid-template-columns:minmax(0,.75fr) minmax(420px,1.6fr)!important}
 #board text{user-select:none;-webkit-user-select:none}#board{user-select:none;-webkit-user-select:none}
 
-body:not(.editing) .free-tools{display:none!important}
+body.wiring:not(.editing) .free-tools{display:none!important}body:not(.wiring) #editBtn{display:none}
 #codeShow{display:none}body.editing #codeShow{display:inline-flex}
 body.editing .labgrid{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr)!important}
 body.editing .stage{order:-1}
 body.editing.code-closed .labgrid{grid-template-columns:minmax(0,1fr)!important}
 body.editing.code-closed .code-area{display:none}
 #board .drag-hit{cursor:grab}
+
+.board-wrap{position:relative}#board{touch-action:none}
+.zoom-ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom-ctl button{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:22px;font-weight:900;cursor:pointer;line-height:1}
+.term{fill:transparent;cursor:crosshair}.term:hover,.term.hl{fill:#5BC85B99;stroke:#2e8b2e;stroke-width:1.5}
+.term.leg{fill:#8a939c;stroke:#fff;stroke-width:1.5}.term.leg:hover{fill:#5BC85B}
+body:not(.editing) .term,body:not(.editing) .wire{pointer-events:none}.wire{cursor:pointer}

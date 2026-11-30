@@ -366,7 +366,7 @@ const PROBLEMS = {
 };
 EXPERIMENTS.forEach(x => { x.goal = PROBLEMS[x.id]; x.free = true; });
 // Desde «Tres parpadeos» (nivel 2) los componentes van en la protoboard
-EXPERIMENTS.forEach((x, i) => { x.bb = i >= EXPERIMENTS.findIndex(e => e.id === "tres"); });
+EXPERIMENTS.forEach(x => { x.bb = x.level >= 2; });
 const LESSONS = {
   protoboard: { name: "Clase: La protoboard", steps: [
     { art: "🔲", title: "¿Qué es una protoboard?", text: "Es una tablita llena de huequitos donde se conectan los componentes sin soldar. Los inventores la usan para probar sus circuitos. ¡Desde ahora tus componentes van ahí!" },
@@ -537,6 +537,14 @@ const TOURS = {
     { target: "#freeTools", title: "Conecta el zumbador", text: "Elige «🔊 Zumbador», el pin que quieras (por ejemplo el 8), y toca ➕ Conectar.", wait: "hasBuzzer8" },
     { target: "#freeTools", title: "Conecta el LED rojo", text: "Ahora elige «💡 LED», color rojo, el pin que quieras, y toca ➕ Conectar. Recuerda: en tus bloques usa el mismo pin donde conectaste.", wait: "hasLed12" },
     { target: "#board", title: "¡Mira los cables!", text: "Cada componente aparece con su cable de color hasta el pin que elegiste. Si te equivocas, toca la ✖ del componente en el panel para quitarlo." },
+  ] },
+  wiring: { name: "Cómo conectar con cables", steps: [
+    { target: "#editBtn", title: "✏️ Desde ahora conectas tú", text: "En el nivel 2 armas el circuito como en la vida real: con la protoboard y cables. Primero entra al modo editar.", wait: "isEditing" },
+    { target: "#freeTools", title: "➕ Agrega un componente", text: "Elige un componente (por ejemplo un LED) y toca «➕ Agregar». Aparece arriba a la derecha, todavía sin conectar (⚠).", wait: "compAdded" },
+    { target: "#board", title: "🔲 Ponlo en la protoboard", text: "Arrastra el componente hasta la protoboard: cuando sus patitas quedan sobre los huecos, se meten solas.", wait: "compOnBB" },
+    { target: "#board", title: "🔌 Saca un cable", text: "Toca un hueco o un pin del Arduino: sale un cable. Luego toca el lugar donde lo quieres unir. Si tocas en la nada o presionas Esc, el cable desaparece. También puedes arrastrar y soltar.", wait: "wireMade" },
+    { target: "#board", title: "➕➖ Que funcione", text: "La pata + del LED va a un pin (une su columna con, por ejemplo, el pin 13). La pata − va a GND: une su columna con la fila azul (−) y la fila azul con un GND del Arduino.", wait: "compWorks" },
+    { target: "#board", title: "✅ ¡Conectado!", text: "Arriba del componente sale su pin. Si sale ⚠, pasa el mouse encima para ver qué falta. Para borrar un cable tócalo y luego la ✖ roja (o la tecla Supr). Con la rueda del mouse o ＋/－ haces zoom, y arrastrando el fondo te mueves." },
   ] },
   editMode: { name: "Ver y editar", steps: [
     { target: "#board", title: "✏️ Modo editar", text: "Aquí armas tu circuito, como un inventor. Arrastra los componentes (y la protoboard) para ponerlos donde quieras." },
