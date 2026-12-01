@@ -99,7 +99,7 @@ const blinkCheck = (ev, p) => [
   [T.ons(ev, p).length >= 3, "Parpadea una y otra vez", "Debe estar en la parte que se repite siempre."],
 ];
 const semCheck = ev => [
-  [["10", "11", "12"].every(p => T.ons(ev, p).length), "Se encienden las 3 luces (10, 11 y 12)", "Usa los pines 10 (verde), 11 (amarillo) y 12 (rojo)."],
+  [["10", "11", "12"].every(p => T.ons(ev, p).length), "Se encienden las 3 luces", "Enciende los 3 LEDs: el verde, el amarillo y el rojo."],
   [T.contains(T.order(ev, ["10", "11", "12"]).filter((p, i, a) => p !== a[i - 1]), ["10", "11", "12"]), "El orden es verde → amarillo → rojo", "Revisa el orden."],
   [T.maxOn(ev, ["10", "11", "12"]) === 1, "Nunca hay dos luces encendidas a la vez", "Apaga cada luz antes de encender la siguiente."],
   [T.ons(ev, "10").length >= 2, "El semáforo se repite", "Debe estar en la parte que se repite."],

@@ -516,7 +516,7 @@ async function checkMission() {
   const map = x.free ? pinMap(x) : {}, inv = Object.fromEntries(Object.entries(map).map(([a, b]) => [b, a]));
   const need = x.free ? x.comps.filter(n => !map[n.pin]) : x.comps.filter(n => !state.comps.some(c => c.type === n.type && c.pin === n.pin));
   const rk = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [map[k] || k, v]));
-  const toKid = t => t.replace(/pin (A?\d+)/g, (m, p) => "pin " + (map[p] || p));
+  const toKid = t => t.replace(/( (?:del|en el|en|al) )?pin (A?\d+)/g, (m, pre, p) => map[p] ? (pre || "") + "pin " + map[p] : x.free && pre ? "" : m);
   const attempt = async test => {
     const env = testEnv({ ...test, btn: rk(test.btn), dark: rk(test.dark) }); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; }
     env.ev = env.ev.filter(e => !e.pin || state.comps.some(c => c.pin === e.pin)); // señales a pines sin nada conectado no cuentan
@@ -646,7 +646,7 @@ function diagnose(x, res) {
 function goldList(x) {
   let l = []; try { l = x.check([], { ws, src: "" }).map(q => q[1]); } catch {}
   l = l.filter(t => !/^(Usas|Definiste|Le diste)/.test(t));
-  if (x.free) l = l.map(t => t.replace(/ (del|en el) pin A?\d+/g, "").replace(/ \(pin A?\d+\)/g, ""));
+  if (x.free) l = l.map(t => t.replace(/ (del|en el|en|al) pin A?\d+/g, "").replace(/ \(pin A?\d+\)/g, "").replace(/ \(\d+(, \d+)* y \d+\)/g, ""));
   return [...(x.pick ? [(x.free ? "🔓 Conectar en los pines que TÚ elijas: " : "Conectar: ") + x.comps.map(n => `${COMPONENTS[n.type].icon} ${COMPONENTS[n.type].name}${n.color ? " " + n.color : ""}${x.free ? "" : " en pin " + n.pin}`).join(", ")] : []), ...l];
 }
 function missionCard(x, then) {

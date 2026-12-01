@@ -46,3 +46,5 @@
 - Clic derecho en cable: color, ↺ ordenar solo, borrar. En componente: qué le falta, color (LED), valor 220Ω/1kΩ/10kΩ (resistencia, solo visual), clase, borrar. En modo vista solo info.
 - snapComp busca el hueco más cercano donde entren TODAS las patas (antes fallaba en silencio si una caía en el espacio sin hueco de las filas + / −).
 - analyzeCirc avisa "pata en el aire" y "patas unidas entre sí" (misma columna o fila).
+
+- Retos: ya no se mencionan pines concretos en las metas ni en las pistas (el pin lo elige el niño; solo se muestra el que conectó).
