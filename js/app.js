@@ -298,7 +298,18 @@ function initEditors() {
     saveCurrent(); updateLiveCode();
   });
   new ResizeObserver(() => Blockly.svgResize(ws)).observe($("#blockly"));
-  cm = CodeMirror($("#cmWrap"), { mode: "text/x-c++src", lineNumbers: true, matchBrackets: true, autoCloseBrackets: true, indentUnit: 2, tabSize: 2, lineWrapping: true });
+  // Arduino: las palabras que existen se iluminan (cyan); las mal escritas quedan sin color. Además se autocompleta
+  const ARD = "pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds tone noTone map random randomSeed constrain abs min max millis micros".split(" ");
+  const ARD_CONST = "HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN A0 A1 A2 A3 A4 A5 true false".split(" ");
+  CodeMirror.defineMIME("text/x-arduino", { name: "clike", keywords: Object.fromEntries("void int float bool long byte char String const if else for while return break continue setup loop".split(" ").map(k => [k, true])), types: {}, builtin: Object.fromEntries(ARD.concat("Serial Servo attach write begin println print".split(" ")).map(k => [k, true])), atoms: Object.fromEntries(ARD_CONST.map(k => [k, true])), blockKeywords: Object.fromEntries("if else for while".split(" ").map(k => [k, true])), defKeywords: {}, hooks: { "#": function (st) { st.skipToEnd(); return "meta"; } } });
+  cm = CodeMirror($("#cmWrap"), { mode: "text/x-arduino", lineNumbers: true, matchBrackets: true, autoCloseBrackets: true, indentUnit: 2, tabSize: 2, lineWrapping: true, extraKeys: { "Ctrl-Space": c => c.showHint({ hint: arduinoHint, completeSingle: false }) } });
+  function arduinoHint(c) {
+    const cur = c.getCursor(), tok = c.getTokenAt(cur), w = /^\w+$/.test(tok.string) ? tok.string : "";
+    const pool = [...ARD, ...ARD_CONST, "Serial.begin", "Serial.println", "Servo", "attach", "write", "setup", "loop", "void", "int", "float", "bool", "if", "else", "for", "while"];
+    const list = [...new Set(pool)].filter(k => k.toLowerCase().startsWith(w.toLowerCase()) && k !== w).map(k => ({ text: k, displayText: k }));
+    return { list, from: CodeMirror.Pos(cur.line, tok.start + (w ? 0 : tok.string.length)), to: CodeMirror.Pos(cur.line, tok.end) };
+  }
+  cm.on("inputRead", (c, ch) => { if (/\w/.test(ch.text[0]) && !c.state.completionActive) c.showHint({ hint: arduinoHint, completeSingle: false }); });
   cm.on("change", () => { if (!loading) saveCurrent(); });
   initMultiSelect();
 }

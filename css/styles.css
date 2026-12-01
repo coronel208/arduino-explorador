@@ -289,3 +289,5 @@ body:not(.editing) .term,body:not(.editing) .wire{pointer-events:none}.wire{curs
 #ctxMenu .ctx-row button{border:0;background:none;padding:2px;cursor:pointer}
 .ctx-dot{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
 .ctx-chip{display:inline-block;padding:3px 8px;border-radius:8px;background:#F4F1EA;font-size:.9em}.ctx-chip.on{background:#3B7DD8;color:#fff}
+.CodeMirror-hints{z-index:9999;font:inherit;font-family:monospace;border-radius:10px;border:2px solid var(--line);background:#fff;padding:4px}
+.CodeMirror-hint{color:#22313F;border-radius:6px;padding:2px 8px}.CodeMirror-hint-active{background:#3B7DD8;color:#fff}
