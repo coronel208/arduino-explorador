@@ -291,3 +291,12 @@ body:not(.editing) .term,body:not(.editing) .wire{pointer-events:none}.wire{curs
 .ctx-chip{display:inline-block;padding:3px 8px;border-radius:8px;background:#F4F1EA;font-size:.9em}.ctx-chip.on{background:#3B7DD8;color:#fff}
 .CodeMirror-hints{z-index:9999;font:inherit;font-family:monospace;border-radius:10px;border:2px solid var(--line);background:#fff;padding:4px}
 .CodeMirror-hint{color:#22313F;border-radius:6px;padding:2px 8px}.CodeMirror-hint-active{background:#3B7DD8;color:#fff}
+/* ---------- Panel de piezas (modo editar) ---------- */
+.board-wrap{display:flex}.board-wrap #board{flex:1;min-width:0}
+#parts{display:none;flex:none;width:150px;flex-direction:column;gap:6px;overflow-y:auto;padding:8px;margin:-4px 0 -4px -4px;background:#fff;border-right:2px solid var(--line);border-radius:14px 0 0 14px;order:2}
+#parts small{color:#6b7680;font-size:11px;line-height:1.2}
+body.wiring.editing #parts{display:flex}
+.part{display:flex;align-items:center;gap:6px;padding:7px 8px;border:2px solid var(--line);border-radius:12px;background:var(--cream);font-weight:700;font-size:12.5px;cursor:grab;user-select:none;touch-action:none}
+.part:hover{border-color:#3B7DD8}.part span{font-size:22px}
+.part.ghost{position:fixed;z-index:9999;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 6px 18px #0004}
+body.editing .console{display:none}

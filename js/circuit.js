@@ -16,6 +16,7 @@ const OHMS = { 220: { t: "220 Ω", bands: ["#D33", "#D33", "#7A4A1E"] }, 1000: {
 const POWER_PINS = ["IOREF", "RST", "3V3", "5V", "GND", "GND", "VIN"];
 const WIRE_COLS = ["#FF6B57", "#FFC93C", "#5BC85B", "#B28DFF", "#FF7EB6", "#4FA3FF", "#F29E26"];
 const wiringMode = () => state.mode === "free" || (state.exp?.level ?? 1) >= 2;
+const bbOn = () => !state.bbAt?.off;
 const hk = (x, y) => Math.round(x) + "," + Math.round(y);
 let wireTmp = null, selWire = null, selComp = null, act = null, drag = null, wdrag = null;
 
@@ -41,9 +42,9 @@ function circPoints() {
   const P = {}, o = state.bbAt || { x: 0, y: 0 };
   Object.entries(pinPos).forEach(([p, q]) => P["P:" + p] = { x: q.x, y: q.y, pin: p });
   POWER_PINS.forEach((l, i) => P["P:" + l + (l === "GND" ? i : "")] = { x: 210 + i * 20, y: 451, pin: l });
-  [[620, "+t"], [638, "-t"], [902, "+b"], [920, "-b"]].forEach(([y, r]) => { for (let c = 0; c < 51; c++) if (c % 6 !== 5) P[`H:${r}:${c}`] = { x: bbX(c) + o.x, y: y + o.y, g: "R" + r }; });
-  [676, 694, 712, 730, 748].forEach((y, k) => { for (let c = 0; c < 51; c++) P[`H:${"abcde"[k]}:${c}`] = { x: bbX(c) + o.x, y: y + o.y, g: "T" + c }; });
-  [792, 810, 828, 846, 864].forEach((y, k) => { for (let c = 0; c < 51; c++) P[`H:${"fghij"[k]}:${c}`] = { x: bbX(c) + o.x, y: y + o.y, g: "B" + c }; });
+  if (bbOn()) [[620, "+t"], [638, "-t"], [902, "+b"], [920, "-b"]].forEach(([y, r]) => { for (let c = 0; c < 51; c++) if (c % 6 !== 5) P[`H:${r}:${c}`] = { x: bbX(c) + o.x, y: y + o.y, g: "R" + r }; });
+  if (bbOn()) [676, 694, 712, 730, 748].forEach((y, k) => { for (let c = 0; c < 51; c++) P[`H:${"abcde"[k]}:${c}`] = { x: bbX(c) + o.x, y: y + o.y, g: "T" + c }; });
+  if (bbOn()) [792, 810, 828, 846, 864].forEach((y, k) => { for (let c = 0; c < 51; c++) P[`H:${"fghij"[k]}:${c}`] = { x: bbX(c) + o.x, y: y + o.y, g: "B" + c }; });
   state.comps.forEach(c => (LEGS[c.type] || []).forEach(([k, dx, lab]) => P[`C:${c.id}:${k}`] = { x: c.x + dx, y: c.y + LEG_DY, comp: c, leg: k, lab }));
   return P;
 }
@@ -97,6 +98,7 @@ function normalizeComps() {
     if (c.id) return;
     c.id = "c" + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5);
     const legs = LEGS[c.type] || [];
+    if (c.pin && legs.length) o.off = false;
     if (!c.pin || !legs.length) { c.x ??= 680 + (i % 3) * 130; c.y ??= 100 + Math.floor(i / 3) * 190; return; }
     let col = 6 + i * 8; if (col > 46) col = 6 + (i % 5) * 8;
     c.x = bbX(col) + o.x - legs[0][1]; c.y = 792 + o.y - LEG_DY;
@@ -118,7 +120,7 @@ function drawCircuit() {
   normalizeComps();
   const A = state.circ = analyzeCirc(), ed = editing();
   let s = `<defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
-  s += `<g transform="translate(${state.bbAt.x} ${state.bbAt.y})"><g${ed ? ' data-drag="bb" class="drag-art"' : ""}>${bbArt()}</g>${ed && selComp === "bb" ? `<rect x="12" y="592" width="976" height="356" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="10 8" pointer-events="none"/>` : ""}</g>`;
+  if (bbOn()) s += `<g transform="translate(${state.bbAt.x} ${state.bbAt.y})"><g${ed ? ' data-drag="bb" class="drag-art"' : ""}>${bbArt()}</g>${ed && selComp === "bb" ? `<rect x="12" y="592" width="976" height="356" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="10 8" pointer-events="none"/>` : ""}</g>`;
   s += boardArt();
   if (ed) Object.entries(A.P).forEach(([id, p]) => { if (!p.comp) s += `<circle class="term" data-t="${id}"${p.g ? ` data-g="${p.g}"` : ""} cx="${p.x}" cy="${p.y}" r="${p.g ? 7 : 8}"/>`; });
   state.comps.forEach((c, i) => {
@@ -130,8 +132,8 @@ function drawCircuit() {
       <text x="${c.x}" y="${c.y - 98}" font-size="${ok ? 21 : 17}" fill="${ok ? "#fff" : "#C0392B"}" text-anchor="middle" ${F}>${esc(t)}</text></g>`;
   });
   if (!state.dragging) {
-    let x0 = 0, y0 = 0, x1 = 1000 + Math.max(0, state.bbAt.x), y1 = 950 + state.bbAt.y;
-    x0 = Math.min(x0, state.bbAt.x); y0 = Math.min(y0, state.bbAt.y + 580);
+    let x0 = 0, y0 = 0, x1 = 620, y1 = 500;
+    if (bbOn()) { x1 = 1000 + Math.max(0, state.bbAt.x); y1 = 950 + state.bbAt.y; x0 = Math.min(x0, state.bbAt.x); y0 = Math.min(y0, state.bbAt.y + 580); }
     state.comps.forEach(c => { x0 = Math.min(x0, c.x - 100); x1 = Math.max(x1, c.x + 100); y0 = Math.min(y0, c.y - 140); y1 = Math.max(y1, c.y + 90); });
     applyVB({ x: x0 - 10, y: y0 - 10, w: x1 - x0 + 20, h: y1 - y0 + 20 });
   }
@@ -249,7 +251,7 @@ const svgPt = e => { const sv = $("#board"), p = sv.createSVGPoint(); p.x = e.cl
 const inField = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.closest?.(".CodeMirror,.blocklyWidgetDiv");
 
 function initCircuit() {
-  const sv = $("#board");
+  const sv = $("#board"); initParts();
   // Arrastrar componentes y protoboard (modo editar). Si la protoboard se mueve, sus componentes se van con ella
   sv.addEventListener("pointerdown", e => {
     const h = e.button === 0 && editing() && e.target.closest("[data-drag]"); if (!h) return;
@@ -321,7 +323,8 @@ function initCircuit() {
     if (!wiringMode()) return;
     const t = e.target, w = t.closest("[data-w]"), dg = t.closest("[data-drag]"), wy = t.closest("[data-why]");
     const c = dg ? (dg.dataset.drag === "bb" ? null : state.comps[+dg.dataset.drag]) : wy ? state.comps.find(z => z.id === wy.dataset.why) : null;
-    if (!w && !c) return;
+    const bb = dg?.dataset.drag === "bb";
+    if (!w && !c && !bb) return;
     e.preventDefault();
     const ed = editing(), items = [], sw = (col, on, fn) => [`<span class="ctx-dot" style="background:${col}${on ? ";outline:3px solid #22313F" : ""}"></span>`, fn];
     if (w) {
@@ -331,6 +334,10 @@ function initCircuit() {
         if (o.pts) items.push(["↺ Ordenar solo", () => { delete o.pts; delete o.v0; delete o.v1; afterCircuitChange(); }]);
         items.push(["🗑 Borrar cable", () => deleteWire(i)]);
       }
+    } else if (bb) {
+      selComp = "bb"; selWire = null;
+      items.push(["❓ Ver la clase", () => startTour("lesson:protoboard")]);
+      if (ed) items.push(["🗑 Quitar protoboard", () => { state.bbAt.off = true; selComp = null; afterCircuitChange(); }]);
     } else {
       selComp = c.id; selWire = null;
       if (c.type !== "resistor") items.push(["ℹ️ ¿Qué le falta? / Cómo se conecta", () => showWhy(c.id)]);
@@ -362,23 +369,31 @@ function snapComp(c) {
 }
 // Panel del modo con cables: agregar componentes (sin pin: el pin lo dan los cables)
 function renderWireTools() {
-  const I = state.circ?.info || {};
-  $("#freeTools").innerHTML = `<span class="tools-label">➕ Agregar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
-    <select id="cColor" aria-label="Color">${Object.keys(LED_COLORS).map(c => `<option>${c}</option>`).join("")}</select><button class="btn go sm" id="addComp">➕ Agregar</button>
-    ${state.comps.map((c, i) => `<span class="chip" style="border-color:${c.pin || c.type === "resistor" ? WIRE[i % WIRE.length] : "#FF6B57"}" title="${esc((I[c.id] || []).join(". "))}">${COMPONENTS[c.type].icon} ${c.type === "resistor" ? (OHMS[c.ohms] || OHMS[220]).t : c.pin ? "pin " + c.pin : "⚠"}<button data-info="${c.type}" title="¿Cómo se conecta?">❓</button><button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}
-    <button class="btn ghost sm" id="wHelp">❓ Cables</button><button class="btn ghost sm" id="bbHelp">❓ Protoboard</button>${state.wires.length ? '<button class="btn ghost sm" id="wClear">🧹 Quitar cables</button>' : ""}`;
-  const col = () => $("#cColor").style.display = $("#cType").value === "led" ? "" : "none";
-  $("#cType").onchange = col; col();
-  $("#addComp").onclick = () => {
-    if (state.comps.length >= 6) return toast("Máximo 6 componentes");
-    const t = $("#cType").value, n = state.comps.length;
-    state.comps.push({ id: "c" + Date.now().toString(36), type: t, ...(t === "led" ? { color: $("#cColor").value } : {}), x: 660 + (n % 3) * 160, y: 130 + Math.floor(n / 3) * 190, pin: "" });
-    afterCircuitChange(); toast("Arrástralo a la protoboard y conéctalo con cables 🔌");
-    if (!toursDone().includes("lesson:comp_" + t) && $("#tour").hidden) startTour("lesson:comp_" + t);
-  };
-  $$("#freeTools [data-rm]").forEach(b => b.onclick = () => { const c = state.comps[+b.dataset.rm]; state.wires = state.wires.filter(w => !w.a.startsWith(`C:${c.id}:`) && !w.b.startsWith(`C:${c.id}:`)); state.comps.splice(+b.dataset.rm, 1); selWire = null; afterCircuitChange(); });
-  $$("#freeTools [data-info]").forEach(b => b.onclick = () => startTour("lesson:comp_" + b.dataset.info));
+  $("#freeTools").innerHTML = `<button class="btn ghost sm" id="wHelp">❓ Cables</button><button class="btn ghost sm" id="bbHelp">❓ Protoboard</button>${state.wires.length ? '<button class="btn ghost sm" id="wClear">🧹 Quitar cables</button>' : ""}`;
+  $("#parts").innerHTML = `<b>🧰 Piezas</b><small>Arrástralas al tablero</small>` + TRAY.map(([k, ic, n]) => `<div class="part" data-part="${k}"><span>${ic}</span>${n}</div>`).join("");
   $("#wHelp").onclick = () => { if (!editing()) setEditing(true); startTour("wiring"); };
   $("#bbHelp").onclick = () => startTour("lesson:protoboard");
   if ($("#wClear")) $("#wClear").onclick = () => modal("🧹 ¿Quitar todos los cables?", "<p class='big-p'>Los componentes se quedan donde están.</p>", [["Sí, quitarlos", "stop", () => { state.wires = []; selWire = null; afterCircuitChange(); }]]);
+}
+// Panel de piezas: se arrastran al tablero (estilo Tinkercad)
+const TRAY = [["bb", "🔲", "Protoboard"], ...Object.entries(COMPONENTS).map(([k, c]) => [k, c.icon, c.name])];
+function initParts() {
+  let pd = null;
+  $("#parts").addEventListener("pointerdown", e => {
+    const el = e.target.closest("[data-part]"); if (!el || e.button !== 0) return; e.preventDefault();
+    const g = document.createElement("div"); g.className = "part ghost"; g.innerHTML = el.innerHTML; document.body.appendChild(g);
+    pd = { k: el.dataset.part, g }; move(e);
+  });
+  const move = e => { if (pd) { pd.g.style.left = e.clientX + "px"; pd.g.style.top = e.clientY + "px"; } };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", e => {
+    if (!pd) return; const { k, g } = pd; pd = null; g.remove();
+    const sv = $("#board"), r = sv.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    const p = svgPt(e);
+    if (k === "bb") { if (bbOn()) return toast("Ya tienes una protoboard"); state.bbAt = { x: Math.round(p.x - 500), y: Math.round(p.y - 770) }; afterCircuitChange(); if (!toursDone().includes("lesson:protoboard") && $("#tour").hidden) startTour("lesson:protoboard"); return; }
+    if (state.comps.length >= 12) return toast("Máximo 12 componentes");
+    const c = { id: "c" + Date.now().toString(36), type: k, ...(k === "led" ? { color: "rojo" } : {}), x: Math.round(p.x), y: Math.round(p.y - LEG_DY), pin: "" };
+    state.comps.push(c); selComp = c.id; selWire = null; drawStatic(); snapComp(c); afterCircuitChange();
+    if (!toursDone().includes("lesson:comp_" + k) && $("#tour").hidden) startTour("lesson:comp_" + k);
+  });
 }

@@ -578,7 +578,7 @@ function openMission(id, fresh, quiet) {
   resetSim(); state.exp = x; state.invento = null; store.set("lastMission", x.id);
   if (fresh) { const sv = store.get("solSeen", {}); delete sv[x.id]; store.set("solSeen", sv); }
   state.comps = fresh ? (x.pick ? [] : clone(x.comps)) : store.get("comps." + x.id, x.pick ? [] : clone(x.comps));
-  $("#freeSwitch").hidden = true; state.bbAt = fresh ? { x: 0, y: 0 } : store.get("bbAt." + x.id, { x: 0, y: 0 }); state.wires = fresh ? [] : store.get("wires." + x.id, []); state.vb = null; selWire = null; wireTmp = null;
+  $("#freeSwitch").hidden = true; state.bbAt = fresh ? { x: 0, y: 0, off: true } : store.get("bbAt." + x.id, { x: 0, y: 0, off: true }); state.wires = fresh ? [] : store.get("wires." + x.id, []); state.vb = null; selWire = null; wireTmp = null;
   setEditor(x.mode);
   if (x.mode === "blocks") ws.updateToolbox(toolboxFor(x.cats));
   if (x.mode === "code") loadCode(fresh ? x.starter : store.get("prog." + x.id, x.starter));
@@ -669,7 +669,7 @@ function missionCard(x, then) {
 }
 const newInvento = () => ({ id: "inv" + Date.now(), name: "Mi invento", comps: [], program: program(), code: "void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n", editor: "blocks" });
 function openInvento(v) {
-  initEditors(); resetSim(); state.mode = "free"; state.exp = null; state.invento = { ...newInvento(), ...clone(v) }; state.comps = state.invento.comps; state.bbAt = state.invento.bbAt || { x: 0, y: 0 }; state.wires = state.invento.wires || []; state.vb = null; selWire = null; wireTmp = null;
+  initEditors(); resetSim(); state.mode = "free"; state.exp = null; state.invento = { ...newInvento(), ...clone(v) }; state.comps = state.invento.comps; state.bbAt = state.invento.bbAt || { x: 0, y: 0, off: true }; state.wires = state.invento.wires || []; state.vb = null; selWire = null; wireTmp = null;
   $$(".mode-switch button").forEach(b => b.classList.toggle("on", b.dataset.mode === "free"));
   $("#freeSwitch").hidden = false; setEditor(state.invento.editor || "blocks");
   ws.updateToolbox(TOOLBOX); loadBlocks(state.invento.program); loadCode(state.invento.code);
@@ -723,13 +723,13 @@ const WAITS = {
   fast2: () => { const w = loopBlocks().filter(b => b.type === "wait_sec"); return w.length >= 2 && w.every(waitFast); },
   stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink") && $("#modal").hidden,
   hasBuzzer8: () => state.comps.some(c => c.type === "buzzer"), hasLed12: () => state.comps.some(c => c.type === "led"),
-  isEditing: () => editing(), compAdded: () => state.comps.length > 0, wireMade: () => (state.wires || []).length > 0, compWorks: () => state.comps.some(c => c.pin),
+  isEditing: () => editing(), hasBB: () => bbOn(), compAdded: () => state.comps.length > 0, wireMade: () => (state.wires || []).length > 0, compWorks: () => state.comps.some(c => c.pin),
   compOnBB: () => !!state.circ && state.comps.some(c => (LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(c.x + dx, c.y + LEG_DY)))),
 };
 const waitFast = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return b.getFieldValue("UNIT") === "ms" ? n <= 250 : n <= 0.25; };
 const WAIT_MSG = { fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar, mira tus resultados y cierra la ventana",
   stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar, mira tu 💙 y cierra la ventana",
-  hasBuzzer8: "Conecta un zumbador", hasLed12: "Conecta un LED", isEditing: "Toca «✏️ Editar circuito»", compAdded: "Elige un componente y toca ➕ Agregar", compOnBB: "Arrastra el componente hasta la protoboard",
+  hasBuzzer8: "Conecta un zumbador", hasLed12: "Conecta un LED", isEditing: "Toca «✏️ Editar circuito»", hasBB: "Arrastra la protoboard del panel de Piezas", compAdded: "Arrastra un componente del panel de Piezas", compOnBB: "Arrastra el componente hasta la protoboard",
   wireMade: "Toca un hueco o un pin, y luego otro lugar para unirlos", compWorks: "Conecta las patas hasta que arriba diga el pin (sin ⚠)" };
 const tour = { key: null, i: 0, seen: new Set(), timer: null, poll: null };
 const tourDef = k => k.startsWith("lesson:") ? LESSONS[k.slice(7)]
@@ -841,6 +841,11 @@ function setEditing(on) {
   if (on && $("#tour").hidden && !toursDone().includes("editMode")) startTour("editMode");
 }
 $("#editBtn").onclick = () => setEditing(!editing());
+$("#codeHelp").onclick = () => {
+  if (editing()) setEditing(false);
+  if (state.editor === "code") return startTour("editor");
+  modal("📘 El código", `<div class="guide">${CODE_GUIDE.map(g => `<article class="guide-card"><h3>${g.icon} ${g.title}</h3><p>${g.text}</p><div class="equiv">${g.block ? `<div class="fake-block" style="background:${g.block[1]}">${esc(g.block[0])}</div><span class="eq">=</span>` : ""}<pre class="code">${hl(g.code)}</pre></div></article>`).join("")}</div>`);
+};
 $("#codeShow").onclick = () => { const c = document.body.classList.toggle("code-closed"); $("#codeShow").textContent = c ? "⌨️ Abrir código" : "⌨️ Cerrar código"; setTimeout(() => { refreshEditors(); placeTour(); }, 60); };
 function setTopHidden(h) { document.body.classList.toggle("top-hidden", h); $("#topToggle").textContent = h ? "⬇ Menú" : "⬆ Menú"; store.set("topHidden", h); setTimeout(() => { refreshEditors(); placeTour(); }, 50); }
 $("#topToggle").onclick = () => setTopHidden(!document.body.classList.contains("top-hidden"));

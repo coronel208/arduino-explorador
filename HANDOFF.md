@@ -50,3 +50,5 @@
 - Retos: ya no se mencionan pines concretos en las metas ni en las pistas (el pin lo elige el niño; solo se muestra el que conectó).
 
 - Editor de código: modo "text/x-arduino" (comandos válidos como pinMode/digitalWrite en cyan, mal escritos sin color) y autocompletado con show-hint (al escribir o Ctrl+Espacio).
+
+- Modo editar: panel de Piezas a la derecha (#parts, arrastrar y soltar, incluye protoboard; bbAt.off=true = sin protoboard, clic derecho la quita). Consola oculta en editar. Botón "Explicar el código" (#codeHelp). Tour wiring actualizado.
