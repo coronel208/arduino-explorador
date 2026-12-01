@@ -300,3 +300,4 @@ body.wiring.editing #parts{display:flex}
 .part:hover{border-color:#3B7DD8}.part span{font-size:22px}
 .part.ghost{position:fixed;z-index:9999;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 6px 18px #0004}
 body.editing .console{display:none}
+.cm-atom{color:#FFB86B!important}
