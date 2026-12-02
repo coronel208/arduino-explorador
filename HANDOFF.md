@@ -54,3 +54,5 @@
 - Modo editar: panel de Piezas a la derecha (#parts, arrastrar y soltar, incluye protoboard; bbAt.off=true = sin protoboard, clic derecho la quita). Consola oculta en editar. Botón "Explicar el código" (#codeHelp). Tour wiring actualizado.
 
 - UI: zoom a la izquierda, Chispi flotante y cerrable dentro del tablero, menu "Tutoriales" junto a Parar (sin barra inferior). Varias protoboards: bbAt.list=[{id,x,y}] (id 0 usa huecos "H:", otras "H<id>:"). Pendiente: mas componentes y nivel 4.
+
+- Nuevo: potenciometro (pot, bloque pot_level), girar piezas 45 grados (c.rot, tecla R / clic derecho), copiar/pegar/duplicar (Ctrl+C/V/D, clic derecho), deshacer/rehacer (Ctrl+Z/Y, hist en circuit.js), miniaturas reales en el panel de piezas. Arreglo: id duplicado helpBtn. Pendiente: LED RGB, display 7 seg, ultrasonido, motor y nivel 4.

@@ -15,6 +15,7 @@ Blockly.defineBlocksWithJsonArray([
   { type: "servo_move", message0: "🦾 mover servo pin %1 a %2 grados", args0: [pinField, { type: "input_value", name: "DEG", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.motion },
   { type: "button_pressed", message0: "🔘 botón pin %1 presionado", args0: [pinField], output: "Boolean", colour: COLORS.sensor },
   { type: "is_dark", message0: "🌙 está oscuro en %1", args0: [{ type: "field_dropdown", name: "SENSOR", options: ANALOG_OPTS }], output: "Boolean", colour: COLORS.sensor },
+  { type: "pot_level", message0: "🎚️ valor del potenciómetro en %1", args0: [{ type: "field_dropdown", name: "SENSOR", options: ANALOG_OPTS }], output: "Number", colour: COLORS.sensor },
   { type: "light_level", message0: "☀️ nivel de luz en %1", args0: [{ type: "field_dropdown", name: "SENSOR", options: ANALOG_OPTS }], output: "Number", colour: COLORS.sensor },
   { type: "serial_print", message0: "🖥️ escribir en consola %1", args0: [{ type: "input_value", name: "VALUE" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.serial },
   { type: "led_toggle", message0: "🔄 cambiar LED pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.led, tooltip: "Si está encendido lo apaga, si está apagado lo enciende" },
@@ -33,7 +34,7 @@ const CATS = {
   esperar: cat("Esperar", "esperar", COLORS.wait, [B("wait_sec", { inputs: { SECS: N(1) } })]),
   sonido: cat("Sonido", "sonido", COLORS.sound, [B("play_tone", { fields: { PIN: "8" }, inputs: { SECS: N(0.5) } }), B("play_freq", { fields: { PIN: "8" }, inputs: { HZ: N(440), SECS: N(0.5) } })]),
   motor: cat("Motor", "motor", COLORS.motion, [B("servo_move", { fields: { PIN: "9" }, inputs: { DEG: N(90) } })]),
-  sensores: cat("Sensores", "sensores", COLORS.sensor, [B("button_pressed", { fields: { PIN: "2" } }), B("is_dark"), B("light_level")]),
+  sensores: cat("Sensores", "sensores", COLORS.sensor, [B("button_pressed", { fields: { PIN: "2" } }), B("is_dark"), B("light_level"), B("pot_level")]),
   ciclos: cat("Ciclos", "ciclos", COLORS.loop, [B("controls_repeat_ext", { inputs: { TIMES: N(3) } }), B("controls_whileUntil"), B("controls_for", { inputs: { FROM: N(1), TO: N(10), BY: N(1) } })]),
   decisiones: cat("Decisiones", "decisiones", COLORS.logic, [B("controls_if"), B("controls_if", { extraState: { hasElse: true } }), B("controls_if", { extraState: { elseIfCount: 1, hasElse: true } }),
     B("logic_compare", { inputs: { B: N(0) } }), B("logic_operation"), B("logic_negate"), B("logic_boolean")]),
@@ -72,6 +73,7 @@ JSG.forBlock.play_tone = b => `await api.tone(${JSON.stringify(b.getFieldValue("
 JSG.forBlock.servo_move = b => `await api.servo(${pin(b)}, ${v(b, "DEG")});\n`;
 JSG.forBlock.button_pressed = b => [`api.btn(${pin(b)})`, O.FUNCTION_CALL];
 JSG.forBlock.is_dark = b => [`api.dark(${JSON.stringify(b.getFieldValue("SENSOR"))})`, O.FUNCTION_CALL];
+JSG.forBlock.pot_level = b => [`api.light(${JSON.stringify(b.getFieldValue("SENSOR"))})`, O.FUNCTION_CALL];
 JSG.forBlock.light_level = b => [`api.light(${JSON.stringify(b.getFieldValue("SENSOR"))})`, O.FUNCTION_CALL];
 JSG.forBlock.serial_print = b => `await api.print(${v(b, "VALUE", "''")});\n`;
 JSG.forBlock.led_toggle = b => `await api.toggle(${pin(b)});\n`;
@@ -108,7 +110,7 @@ function arduinoCode(ws) {
       case "logic_boolean": return b.getFieldValue("BOOL") === "TRUE" ? "true" : "false";
       case "button_pressed": { const p = b.getFieldValue("PIN"); ins.add(p); return `digitalRead(${p}) == HIGH`; }
       case "is_dark": return `analogRead(${b.getFieldValue("SENSOR")}) < 400`;
-      case "light_level": return `analogRead(${b.getFieldValue("SENSOR")})`;
+      case "pot_level": case "light_level": return `analogRead(${b.getFieldValue("SENSOR")})`;
       case "logic_compare": case "math_arithmetic": case "logic_operation": return `(${ex(b, "A")} ${OPS[b.getFieldValue("OP")]} ${ex(b, "B")})`;
       case "logic_negate": return `!(${ex(b, "BOOL")})`;
       case "math_random_int": return `random(${ex(b, "FROM")}, ${ex(b, "TO")} + 1)`;

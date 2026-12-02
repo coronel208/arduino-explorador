@@ -24,6 +24,7 @@ const COMPONENTS = {
   button: { name: "Botón", icon: "🔘", pins: "digital", photo: null, info: "Un interruptor. Cuando lo presionas, el pin lee HIGH." },
   buzzer: { name: "Zumbador", icon: "🔊", pins: "digital", photo: "buzzer", info: "Hace sonidos y notas musicales con tone()." },
   servo:  { name: "Servo", icon: "🦾", pins: "digital", photo: "servo", info: "Un motorcito que gira al ángulo exacto que le digas (0° a 180°)." },
+  pot:    { name: "Potenciómetro", icon: "🎚️", pins: "analog", photo: null, info: "Una perilla que giras para dar un número entre 0 y 1023. Va en los pines analógicos A0 a A5." },
   ldr:    { name: "Sensor de luz", icon: "☀️", pins: "analog", photo: "ldr", info: "Mide cuánta luz hay. Va en los pines analógicos A0 a A5." },
   resistor: { name: "Resistencia", icon: "🟫", pins: "none", photo: null, info: "Frena un poco la electricidad para proteger al LED. Se mide en ohmios (Ω): para un LED se usa una de 220 Ω." },
 };
@@ -330,6 +331,7 @@ const COMP_HOWTO = {
   buzzer: "Tiene un «+» dibujado y su pata larga es +: va a un pin. La otra (−) va a GND.",
   button: "No tiene + ni −: se puede poner de cualquier lado. Una pata va a un pin y la otra a 5V.",
   servo: "Tiene 3 cables: café o negro = − (GND), rojo = + (5V) y naranja o amarillo = señal (va a un pin).",
+  pot: "Tiene 3 patas: la de un lado va a 5V, la del otro a GND y la del centro a un pin analógico (A0 a A5).",
   ldr: "No tiene + ni −. Una pata va a 5V y la otra a un pin analógico (A0 a A5).",
   resistor: "No tiene + ni −. Va «en el camino» del LED: entre el pin y la pata + del LED (o entre la pata − y GND).",
 };
@@ -364,6 +366,11 @@ const LESSONS = {
     { art: "☀️", title: "No tiene lado", text: "El sensor de luz (fotorresistencia) no tiene + ni −: lo puedes poner de cualquier lado." },
     { art: "🔌", title: "Cómo se conecta", text: "Una pata va a 5V (la fila roja +) y la otra a un pin ANALÓGICO, de A0 a A5, porque el Arduino mide cuánta luz hay con un número." },
     { art: "🛡️", title: "En la vida real", text: "Además se pone una resistencia de 10 kΩ desde el pin analógico hasta GND. Sin ella, la medida no cambia bien." },
+  ] },
+  comp_pot: { name: "Componente: el potenciómetro", steps: [
+    { art: "🎚️", title: "Una perilla que mide", text: "El potenciómetro es una perilla: al girarla, el Arduino lee un número entre 0 (todo a un lado) y 1023 (todo al otro)." },
+    { art: "🔌", title: "Cómo se conecta", text: "Tiene 3 patas: un extremo va a 5V (fila roja +), el otro extremo a GND (fila azul −) y la del centro a un pin ANALÓGICO, de A0 a A5." },
+    { art: "🧪", title: "Pruébalo", text: "Usa el bloque «🎚️ valor del potenciómetro» y mira el número en la consola. Mueve la perilla del dibujo mientras corre el programa." },
   ] },
   protoboard: { name: "Clase: La protoboard", steps: [
     { art: "🔲", title: "¿Qué es una protoboard?", text: "Es una tablita llena de huequitos donde se conectan los componentes sin soldar. Los inventores la usan para probar sus circuitos. ¡Desde ahora tus componentes van ahí!" },

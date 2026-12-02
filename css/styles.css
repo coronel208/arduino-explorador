@@ -305,3 +305,5 @@ body.editing .console{display:none}
 .board-wrap .chispi{position:absolute;left:64px;bottom:10px;max-width:55%;z-index:5;box-shadow:0 4px 14px #0002}.chispi[hidden]{display:none}
 .chispi button{border:0;background:none;font-size:16px;font-weight:900;color:var(--muted);cursor:pointer;margin-left:4px}
 .zoom-ctl{right:auto;left:10px}
+.part{flex-direction:column;align-items:stretch;gap:2px;text-align:center}.part svg{width:100%;height:64px;display:block;pointer-events:none}
+.part.ghost{width:110px;background:#fff}

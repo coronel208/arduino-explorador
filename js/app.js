@@ -154,6 +154,7 @@ function boardArt() {
   return s;
 }
 
+const analogOf = p => state.light[p] ?? (state.comps.some(c => c.pin === p && c.type === "pot") ? 512 : 900);
 function compArt(c, cx, cy, interactive = true) {
   const on = !!state.pins[c.pin];
   if (c.type === "led") {
@@ -200,6 +201,13 @@ function compArt(c, cx, cy, interactive = true) {
       <rect x="${cx - 23}" y="${y + 35}" width="46" height="18" rx="8" fill="#E8C99B" stroke="#B8935E" stroke-width="2"/>
       ${[...(OHMS[c.ohms] || OHMS[220]).bands, "#C9A227"].map((col, j) => `<rect x="${cx + [-13, -5, 3, 14][j] - 2}" y="${y + 35}" width="5" height="18" fill="${col}"/>`).join("")}
       <text x="${cx}" y="${y + 28}" font-size="13" fill="#5f6b76" text-anchor="middle" ${F}>${(OHMS[c.ohms] || OHMS[220]).t}</text>`;
+  }
+  if (c.type === "pot") {
+    const v = analogOf(c.pin), ang = -135 + v / 1023 * 270;
+    return `<circle cx="${cx}" cy="${cy - 4}" r="30" fill="#3B7DD8" stroke="#22313F" stroke-width="3"/><circle cx="${cx}" cy="${cy - 4}" r="20" fill="#E8EEF3" stroke="#22313F" stroke-width="2"/>
+      <line x1="${cx}" y1="${cy - 4}" x2="${cx}" y2="${cy - 22}" stroke="#E24B4A" stroke-width="5" stroke-linecap="round" transform="rotate(${ang} ${cx} ${cy - 4})"/>
+      <g class="${interactive ? "comp" : ""}" data-pot="${c.pin}"><rect x="${cx - 50}" y="${cy - 56}" width="100" height="12" rx="6" fill="#fff" stroke="#22313F" stroke-width="2"/><circle cx="${cx - 50 + v / 1023 * 100}" cy="${cy - 50}" r="9" fill="#E24B4A" stroke="#fff" stroke-width="2"/></g>
+      <rect x="${cx - 35}" y="${cy + 28}" width="70" height="20" rx="10" fill="#3B7DD8"/><text x="${cx}" y="${cy + 43}" font-size="12" fill="#fff" text-anchor="middle" ${F}>valor ${v}</text>`;
   }
   if (c.type === "ldr") {
     const dk = (state.light[c.pin] ?? 900) < 400;
@@ -250,12 +258,13 @@ function drawDyn() {
   if (state.running) s += `<rect x="226" y="186" width="16" height="8" rx="2" fill="#FFE66B" class="blink-tx"/>`;
   state.comps.forEach((c, i) => {
     const [cx, cy] = compPos(c, i), col = LED_COLORS[c.color] || LED_COLORS.rojo;
+    const rot = c.rot ? ` transform="rotate(${c.rot * 45} ${c.x} ${c.y + 27})"` : "";
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<circle cx="${cx}" cy="${cy - 10}" r="62" fill="#1a1550" opacity=".18"/>`;
-    if (c.type === "led" && state.pins[c.pin]) s += `<g class="led-rays">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 54}" x2="${cx}" y2="${cy - 70}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 28})"/>`).join("")}</g>`;
+    if (c.type === "led" && state.pins[c.pin]) s += `<g class="led-rays"${rot}>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 54}" x2="${cx}" y2="${cy - 70}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 28})"/>`).join("")}</g>`;
     const art = compArt(c, cx, cy - 4);
-    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art">${art}</g>${selComp === c.id ? `<rect x="${cx - 70}" y="${cy - 84}" width="140" height="146" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6" pointer-events="none"/>${c.type === "led" ? ledPalette(c) : ""}` : ""}`;
-    else s += art;
-    if (wiringMode()) s += legsArt(c);
+    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art"><g${rot}>${art}</g></g>${selComp === c.id ? `<rect x="${cx - 70}" y="${cy - 84}" width="140" height="146" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6" pointer-events="none"/>${c.type === "led" ? ledPalette(c) : ""}` : ""}`;
+    else s += `<g${rot}>${art}</g>`;
+    if (wiringMode()) s += `<g${rot}>${legsArt(c)}</g>`;
   });
   g.innerHTML = s;
   animateServos();
@@ -276,6 +285,14 @@ function animateServos() {
     drawDyn();
   });
 }
+// Perilla del potenciómetro: se arrastra el deslizador del dibujo
+let potDrag = null;
+const setPot = e => { const t = potDrag, p = svgPt(e); state.light[t.pin] = Math.round(Math.max(0, Math.min(1, (p.x - t.x0) / 100)) * 1023); drawDyn(); };
+$("#board").addEventListener("pointerdown", e => {
+  const pt = e.target.closest("[data-pot]"); if (pt && !e.target.closest("[data-drag]")) { const c = state.comps.find(z => z.pin === pt.dataset.pot && z.type === "pot"); if (c && wiringMode()) { potDrag = { pin: c.pin, x0: c.x - 50 }; setPot(e); e.preventDefault(); return; } }
+});
+addEventListener("pointermove", e => { if (potDrag) setPot(e); });
+addEventListener("pointerup", () => { potDrag = null; });
 $("#board").addEventListener("pointerdown", e => {
   const p = e.target.closest("[data-press]"), l = e.target.closest("[data-light]");
   if (p) { state.pressed[p.dataset.press] = true; drawDyn(); }
@@ -426,7 +443,7 @@ function liveEnv(tok) {
     async sleep(sec) { await sleep(Math.max(0, sec) * 1000 / state.speed); alive(); },
     async tick() { alive(); if (++n % 25 === 0) await sleep(16); },
     async hl(id) { alive(); ws.highlightBlock(id); await sleep(110 / state.speed); alive(); },
-    pressed: p => !!state.pressed[String(p)], analog: s => state.light[s] ?? 900,
+    pressed: p => !!state.pressed[String(p)], analog: analogOf,
     async sound(p, label, hz, sec, block) {
       p = String(p); state.sounding[p] = label; drawDyn();
       if (state.comps.some(c => c.type === "buzzer" && c.pin === p)) beep(hz, sec * 1000 / state.speed);
@@ -724,7 +741,7 @@ const WAITS = {
   stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink") && $("#modal").hidden,
   hasBuzzer8: () => state.comps.some(c => c.type === "buzzer"), hasLed12: () => state.comps.some(c => c.type === "led"),
   isEditing: () => editing(), hasBB: () => bbOn(), compAdded: () => state.comps.length > 0, wireMade: () => (state.wires || []).length > 0, compWorks: () => state.comps.some(c => c.pin),
-  compOnBB: () => !!state.circ && state.comps.some(c => (LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(c.x + dx, c.y + LEG_DY)))),
+  compOnBB: () => !!state.circ && state.comps.some(c => (LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(legPos(c, dx).x, legPos(c, dx).y)))),
 };
 const waitFast = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return b.getFieldValue("UNIT") === "ms" ? n <= 250 : n <= 0.25; };
 const WAIT_MSG = { fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar, mira tus resultados y cierra la ventana",
@@ -844,7 +861,7 @@ $("#editBtn").onclick = () => setEditing(!editing());
 $("#chispiX").onclick = () => $("#chispi").hidden = true;
 $("#tutBtn").onclick = e => {
   const b = e.currentTarget.getBoundingClientRect(), t = k => () => { if (editing() && k === "wiring") {} startTour(k); };
-  const items = [...(wiringMode() ? [["Cómo conectar con cables", t("wiring")], ["La protoboard", t("lesson:protoboard")], ...["led", "resistor", "button", "buzzer", "servo", "ldr"].map(k => ["Componente: " + COMPONENTS[k].name, t("lesson:comp_" + k)])] : [["El tablero y los pines", t("board")]]),
+  const items = [...(wiringMode() ? [["Cómo conectar con cables", t("wiring")], ["La protoboard", t("lesson:protoboard")], ...["led", "resistor", "button", "buzzer", "servo", "ldr", "pot"].map(k => ["Componente: " + COMPONENTS[k].name, t("lesson:comp_" + k)])] : [["El tablero y los pines", t("board")]]),
     ["El código (bloques y Arduino)", () => $("#codeHelp").click()], ["Repaso del laboratorio", t("sim")]];
   ctxMenu(b.left, b.bottom + 4, items);
 };
