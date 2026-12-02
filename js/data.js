@@ -455,6 +455,8 @@ const LESSONS = {
   ] },
   if_codigo: { name: "Clase: if en código", steps: [
     { art: "🔀", title: "if y else", text: "El «si … si no» de los bloques se escribe if … else. La pregunta va entre paréntesis ( ).", code: "if (digitalRead(2) == HIGH) {\n  digitalWrite(13, HIGH);\n} else {\n  digitalWrite(13, LOW);\n}" },
+    { art: "🔘", title: "Leer un botón: digitalRead", text: "Para leer un botón o un interruptor primero dices que ese pin es ENTRADA, en setup(): pinMode(2, INPUT). Luego, en loop(), digitalRead(2) te da HIGH si está presionado o LOW si no.", code: "pinMode(2, INPUT);   // en setup()\nint estado = digitalRead(2);   // HIGH o LOW" },
+    { art: "🎚️", title: "Leer un sensor: analogRead", text: "Los sensores de luz y el potenciómetro van a pines analógicos (A0 a A5). analogRead(A0) te da un número de 0 a 1023. No necesita pinMode.", code: "int luz = analogRead(A0);\nif (luz < 400) {\n  // está oscuro\n}" },
     { art: "⚖️", title: "== es comparar", text: "Un = guarda un valor. Dos == preguntan «¿es igual?». Otras preguntas: <, >, <=, >=, !=." },
   ] },
   serial: { name: "Clase: Variables y Serial", steps: [
