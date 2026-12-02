@@ -24,6 +24,8 @@ const COMPONENTS = {
   button: { name: "Botón", icon: "🔘", pins: "digital", photo: null, info: "Un interruptor. Cuando lo presionas, el pin lee HIGH." },
   buzzer: { name: "Zumbador", icon: "🔊", pins: "digital", photo: "buzzer", info: "Hace sonidos y notas musicales con tone()." },
   servo:  { name: "Servo", icon: "🦾", pins: "digital", photo: "servo", info: "Un motorcito que gira al ángulo exacto que le digas (0° a 180°)." },
+  switch: { name: "Interruptor", icon: "🎛️", pins: "digital", photo: null, info: "Se queda en ENCENDIDO o APAGADO hasta que lo cambies. Cuando está encendido, el pin lee HIGH." },
+  motor:  { name: "Motor", icon: "⚙️", pins: "digital", photo: null, info: "Gira cuando el pin le manda energía (HIGH) y se detiene cuando lo apagas (LOW)." },
   pot:    { name: "Potenciómetro", icon: "🎚️", pins: "analog", photo: null, info: "Una perilla que giras para dar un número entre 0 y 1023. Va en los pines analógicos A0 a A5." },
   ldr:    { name: "Sensor de luz", icon: "☀️", pins: "analog", photo: "ldr", info: "Mide cuánta luz hay. Va en los pines analógicos A0 a A5." },
   resistor: { name: "Resistencia", icon: "🟫", pins: "none", photo: null, info: "Frena un poco la electricidad para proteger al LED. Se mide en ohmios (Ω): para un LED se usa una de 220 Ω." },
@@ -331,6 +333,8 @@ const COMP_HOWTO = {
   buzzer: "Tiene un «+» dibujado y su pata larga es +: va a un pin. La otra (−) va a GND.",
   button: "No tiene + ni −: se puede poner de cualquier lado. Una pata va a un pin y la otra a 5V.",
   servo: "Tiene 3 cables: café o negro = − (GND), rojo = + (5V) y naranja o amarillo = señal (va a un pin).",
+  switch: "No tiene + ni −. Una pata va a un pin del Arduino y la otra a 5V (la fila roja +).",
+  motor: "Tiene + y −. La pata + va a un pin del Arduino y la pata − a GND (la fila azul −).",
   pot: "Tiene 3 patas: la de un lado va a 5V, la del otro a GND y la del centro a un pin analógico (A0 a A5).",
   ldr: "No tiene + ni −. Una pata va a 5V y la otra a un pin analógico (A0 a A5).",
   resistor: "No tiene + ni −. Va «en el camino» del LED: entre el pin y la pata + del LED (o entre la pata − y GND).",
@@ -354,7 +358,7 @@ const LESSONS = {
   ] },
   comp_button: { name: "Componente: el botón", steps: [
     { art: "🔘", title: "El botón no tiene lado", text: "El botón no tiene + ni −: lo puedes poner de cualquier lado. Al presionarlo, une sus dos patas y deja pasar la electricidad." },
-    { art: "🔌", title: "Cómo se conecta", text: "Una pata va a un pin del Arduino (por ejemplo el 2) y la otra a 5V (la fila roja +). Al presionarlo, el pin recibe 5V y lee ENCENDIDO (HIGH)." },
+    { art: "🔌", title: "Cómo se conecta", text: "Una pata va a un pin del Arduino (por ejemplo el 2) y la otra a 5V (la fila roja +). Un clic lo presiona y otro clic lo suelta. Presionado, el pin recibe 5V y lee ENCENDIDO (HIGH)." },
     { art: "🛡️", title: "En la vida real", text: "Los botones reales tienen 4 patas, unidas de a dos. Y del pin a GND se pone una resistencia de 10 kΩ para que, sin presionar, lea APAGADO (LOW)." },
   ] },
   comp_servo: { name: "Componente: el servo", steps: [
@@ -366,6 +370,16 @@ const LESSONS = {
     { art: "☀️", title: "No tiene lado", text: "El sensor de luz (fotorresistencia) no tiene + ni −: lo puedes poner de cualquier lado." },
     { art: "🔌", title: "Cómo se conecta", text: "Una pata va a 5V (la fila roja +) y la otra a un pin ANALÓGICO, de A0 a A5, porque el Arduino mide cuánta luz hay con un número." },
     { art: "🛡️", title: "En la vida real", text: "Además se pone una resistencia de 10 kΩ desde el pin analógico hasta GND. Sin ella, la medida no cambia bien." },
+  ] },
+  comp_switch: { name: "Componente: el interruptor", steps: [
+    { art: "🎛️", title: "Se queda donde lo dejas", text: "A diferencia del botón, el interruptor no vuelve solo: lo tocas una vez y queda ENCENDIDO (ON); lo tocas otra vez y queda APAGADO (OFF)." },
+    { art: "🔌", title: "Cómo se conecta", text: "Igual que el botón: una pata va a un pin del Arduino y la otra a 5V (la fila roja +). Encendido, el pin lee ENCENDIDO (HIGH)." },
+    { art: "🧩", title: "En bloques y en código", text: "Usa el bloque «🎛️ interruptor pin … encendido» dentro de un «si». En código es digitalRead(pin) == HIGH.", block: ["🎛️ interruptor pin 2 encendido", "#F29E26"], code: "digitalRead(2) == HIGH" },
+  ] },
+  comp_motor: { name: "Componente: el motor", steps: [
+    { art: "⚙️", title: "Un motor que gira", text: "El motor gira mientras el pin le manda energía (HIGH) y se detiene cuando lo apagas (LOW)." },
+    { art: "➕", title: "Cómo se conecta", text: "Tiene dos patas: la + va a un pin del Arduino y la − a GND (la fila azul −). Como el LED, pero con movimiento." },
+    { art: "🧩", title: "En bloques y en código", text: "Usa «⚙️ encender motor pin …» y «apagar motor». En código es digitalWrite(pin, HIGH) para girar y LOW para detenerlo.", block: ["⚙️ encender motor pin 6", "#3B7DD8"], code: "digitalWrite(6, HIGH);" },
   ] },
   comp_pot: { name: "Componente: el potenciómetro", steps: [
     { art: "🎚️", title: "Una perilla que mide", text: "El potenciómetro es una perilla: al girarla, el Arduino lee un número entre 0 (todo a un lado) y 1023 (todo al otro)." },

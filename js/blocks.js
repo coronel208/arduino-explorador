@@ -13,6 +13,9 @@ Blockly.defineBlocksWithJsonArray([
   { type: "wait_sec", message0: "⏳ esperar %1 %2", args0: [{ type: "input_value", name: "SECS", check: "Number" }, { type: "field_dropdown", name: "UNIT", options: [["segundos", "s"], ["milisegundos", "ms"]] }], tooltip: "1 segundo = 1000 milisegundos", inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.wait },
   { type: "play_tone", message0: "🎵 sonar %1 en pin %2 por %3 seg", args0: [{ type: "field_dropdown", name: "NOTE", options: NOTE_OPTS }, pinField, { type: "input_value", name: "SECS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.sound },
   { type: "servo_move", message0: "🦾 mover servo pin %1 a %2 grados", args0: [pinField, { type: "input_value", name: "DEG", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.motion },
+  { type: "motor_on", message0: "⚙️ encender motor pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.motion },
+  { type: "motor_off", message0: "⏹ apagar motor pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.motion },
+  { type: "switch_on", message0: "🎛️ interruptor pin %1 encendido", args0: [pinField], output: "Boolean", colour: COLORS.sensor },
   { type: "button_pressed", message0: "🔘 botón pin %1 presionado", args0: [pinField], output: "Boolean", colour: COLORS.sensor },
   { type: "is_dark", message0: "🌙 está oscuro en %1", args0: [{ type: "field_dropdown", name: "SENSOR", options: ANALOG_OPTS }], output: "Boolean", colour: COLORS.sensor },
   { type: "pot_level", message0: "🎚️ valor del potenciómetro en %1", args0: [{ type: "field_dropdown", name: "SENSOR", options: ANALOG_OPTS }], output: "Number", colour: COLORS.sensor },
@@ -33,8 +36,8 @@ const CATS = {
   luces: cat("Luces", "luces", COLORS.led, [B("led_on", { fields: { PIN: "13" } }), B("led_off", { fields: { PIN: "13" } }), B("led_toggle", { fields: { PIN: "13" } }), B("led_set", { fields: { PIN: "13" }, inputs: { STATE: BOOL("TRUE") } })]),
   esperar: cat("Esperar", "esperar", COLORS.wait, [B("wait_sec", { inputs: { SECS: N(1) } })]),
   sonido: cat("Sonido", "sonido", COLORS.sound, [B("play_tone", { fields: { PIN: "8" }, inputs: { SECS: N(0.5) } }), B("play_freq", { fields: { PIN: "8" }, inputs: { HZ: N(440), SECS: N(0.5) } })]),
-  motor: cat("Motor", "motor", COLORS.motion, [B("servo_move", { fields: { PIN: "9" }, inputs: { DEG: N(90) } })]),
-  sensores: cat("Sensores", "sensores", COLORS.sensor, [B("button_pressed", { fields: { PIN: "2" } }), B("is_dark"), B("light_level"), B("pot_level")]),
+  motor: cat("Motor", "motor", COLORS.motion, [B("servo_move", { fields: { PIN: "9" }, inputs: { DEG: N(90) } }), B("motor_on", { fields: { PIN: "6" } }), B("motor_off", { fields: { PIN: "6" } })]),
+  sensores: cat("Sensores", "sensores", COLORS.sensor, [B("button_pressed", { fields: { PIN: "2" } }), B("switch_on", { fields: { PIN: "2" } }), B("is_dark"), B("light_level"), B("pot_level")]),
   ciclos: cat("Ciclos", "ciclos", COLORS.loop, [B("controls_repeat_ext", { inputs: { TIMES: N(3) } }), B("controls_whileUntil"), B("controls_for", { inputs: { FROM: N(1), TO: N(10), BY: N(1) } })]),
   decisiones: cat("Decisiones", "decisiones", COLORS.logic, [B("controls_if"), B("controls_if", { extraState: { hasElse: true } }), B("controls_if", { extraState: { elseIfCount: 1, hasElse: true } }),
     B("logic_compare", { inputs: { B: N(0) } }), B("logic_operation"), B("logic_negate"), B("logic_boolean")]),
@@ -71,6 +74,9 @@ JSG.forBlock.led_off = b => `await api.off(${pin(b)});\n`;
 JSG.forBlock.wait_sec = b => `await api.wait((${v(b, "SECS")})${b.getFieldValue("UNIT") === "ms" ? " / 1000" : ""});\n`;
 JSG.forBlock.play_tone = b => `await api.tone(${JSON.stringify(b.getFieldValue("NOTE"))}, ${pin(b)}, ${v(b, "SECS")});\n`;
 JSG.forBlock.servo_move = b => `await api.servo(${pin(b)}, ${v(b, "DEG")});\n`;
+JSG.forBlock.motor_on = b => `await api.on(${pin(b)});\n`;
+JSG.forBlock.motor_off = b => `await api.off(${pin(b)});\n`;
+JSG.forBlock.switch_on = b => [`api.btn(${pin(b)})`, O.FUNCTION_CALL];
 JSG.forBlock.button_pressed = b => [`api.btn(${pin(b)})`, O.FUNCTION_CALL];
 JSG.forBlock.is_dark = b => [`api.dark(${JSON.stringify(b.getFieldValue("SENSOR"))})`, O.FUNCTION_CALL];
 JSG.forBlock.pot_level = b => [`api.light(${JSON.stringify(b.getFieldValue("SENSOR"))})`, O.FUNCTION_CALL];
@@ -108,7 +114,7 @@ function arduinoCode(ws) {
       case "text_join": { const parts = []; for (let i = 0; b.getInput("ADD" + i); i++) parts.push(`String(${ex(b, "ADD" + i)})`); return parts.join(" + ") || '""'; }
       case "variables_get": return name(b);
       case "logic_boolean": return b.getFieldValue("BOOL") === "TRUE" ? "true" : "false";
-      case "button_pressed": { const p = b.getFieldValue("PIN"); ins.add(p); return `digitalRead(${p}) == HIGH`; }
+      case "switch_on": case "button_pressed": { const p = b.getFieldValue("PIN"); ins.add(p); return `digitalRead(${p}) == HIGH`; }
       case "is_dark": return `analogRead(${b.getFieldValue("SENSOR")}) < 400`;
       case "pot_level": case "light_level": return `analogRead(${b.getFieldValue("SENSOR")})`;
       case "logic_compare": case "math_arithmetic": case "logic_operation": return `(${ex(b, "A")} ${OPS[b.getFieldValue("OP")]} ${ex(b, "B")})`;
@@ -125,6 +131,8 @@ function arduinoCode(ws) {
     const i = ind(n), sub = inp => stmts(b.getInputTargetBlock(inp), n + 1), p = b.getField("PIN") ? b.getFieldValue("PIN") : null;
     switch (b.type) {
       case "led_on": outs.add(p); return `${i}digitalWrite(${p}, HIGH);   // encender\n`;
+      case "motor_on": outs.add(p); return `${i}digitalWrite(${p}, HIGH);   // motor encendido\n`;
+      case "motor_off": outs.add(p); return `${i}digitalWrite(${p}, LOW);    // motor apagado\n`;
       case "led_off": outs.add(p); return `${i}digitalWrite(${p}, LOW);    // apagar\n`;
       case "wait_sec": { const s = ex(b, "SECS"); if (b.getFieldValue("UNIT") === "ms") return `${i}delay(${s});\n`; return `${i}delay(${/^[\d.]+$/.test(s) ? Math.round(s * 1000) : s + " * 1000"});\n`; }
       case "play_tone": { const s = ex(b, "SECS"), ms = /^[\d.]+$/.test(s) ? Math.round(s * 1000) : s + " * 1000"; outs.add(p); return `${i}tone(${p}, ${NOTES[b.getFieldValue("NOTE")]}, ${ms});  // ${b.getFieldValue("NOTE")}\n${i}delay(${ms});\n`; }

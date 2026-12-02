@@ -307,3 +307,8 @@ body.editing .console{display:none}
 .zoom-ctl{right:auto;left:10px}
 .part{flex-direction:column;align-items:stretch;gap:2px;text-align:center}.part svg{width:100%;height:64px;display:block;pointer-events:none}
 .part.ghost{width:110px;background:#fff}
+.spin{animation:spin .45s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes spin{to{transform:rotate(360deg)}}
+/* Lista de sugerencias del editor de código */
+.CodeMirror-hints{background:#1B2733;border:2px solid #3A4B5C;border-radius:14px;box-shadow:0 10px 28px #0006;padding:6px;max-height:230px;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:14px;scrollbar-width:thin;scrollbar-color:#4B6076 transparent}
+.CodeMirror-hint{color:#6FD3FF;border-radius:8px;padding:3px 10px;font-weight:700}
+.CodeMirror-hint-active{background:linear-gradient(90deg,#FF8FB1,#F29E26);color:#1B2733}

@@ -56,3 +56,5 @@
 - UI: zoom a la izquierda, Chispi flotante y cerrable dentro del tablero, menu "Tutoriales" junto a Parar (sin barra inferior). Varias protoboards: bbAt.list=[{id,x,y}] (id 0 usa huecos "H:", otras "H<id>:"). Pendiente: mas componentes y nivel 4.
 
 - Nuevo: potenciometro (pot, bloque pot_level), girar piezas 45 grados (c.rot, tecla R / clic derecho), copiar/pegar/duplicar (Ctrl+C/V/D, clic derecho), deshacer/rehacer (Ctrl+Z/Y, hist en circuit.js), miniaturas reales en el panel de piezas. Arreglo: id duplicado helpBtn. Pendiente: LED RGB, display 7 seg, ultrasonido, motor y nivel 4.
+
+- Boton y interruptor: un clic activa, otro desactiva. Nuevos: interruptor (switch) y motor (blocks motor_on/off, switch_on, tutoriales). Supr/Retroceso borra la pieza seleccionada (deshacible). Sin contorno de seleccion en piezas. Sugerencias del editor oscuras, sin sugerir en comentarios.

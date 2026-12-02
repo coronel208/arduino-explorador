@@ -171,9 +171,19 @@ function compArt(c, cx, cy, interactive = true) {
     return `<g class="${interactive ? "comp" : ""}" data-press="${c.pin}">
       ${[[-30, -30], [22, -30], [-30, 22], [22, 22]].map(([a, b]) => `<rect x="${cx + a}" y="${cy - 14 + b}" width="8" height="16" rx="2" fill="#B8BEC6"/>`).join("")}
       <rect x="${cx - 30}" y="${cy - 44}" width="60" height="60" rx="8" fill="#2b2b2b"/>
-      <circle class="${pr ? "" : "btn-idle"}" cx="${cx}" cy="${cy - 14}" r="${pr ? 16 : 20}" fill="${pr ? "#B42F22" : "#E24B4A"}" stroke="#151515" stroke-width="4"/>
+      <circle class="${pr ? "" : "btn-idle"}" cx="${cx}" cy="${cy - 14}" r="${pr ? 16 : 20}" style="transition:r .15s" fill="${pr ? "#B42F22" : "#E24B4A"}" stroke="#151515" stroke-width="4"/>
       ${pr ? `<circle class="press-ring" cx="${cx}" cy="${cy - 14}" r="24" fill="none" stroke="#FFC93C" stroke-width="4"/>` : ""}
       <circle cx="${cx - 6}" cy="${cy - 21}" r="5" fill="#fff" opacity="${pr ? .2 : .5}"/></g>`;
+  }
+  if (c.type === "motor") {
+    const on = !!state.pins[c.pin];
+    return `<rect x="${cx - 28}" y="${cy - 30}" width="56" height="44" rx="10" fill="#8A94A0" stroke="#4A525C" stroke-width="3"/><rect x="${cx - 14}" y="${cy - 36}" width="28" height="8" rx="3" fill="#4A525C"/>
+      <g class="${on ? "spin" : ""}"><rect x="${cx - 30}" y="${cy - 56}" width="60" height="7" rx="3" fill="#E24B4A"/><rect x="${cx - 3.5}" y="${cy - 82}" width="7" height="60" rx="3" fill="#E24B4A"/></g><circle cx="${cx}" cy="${cy - 52}" r="6" fill="#22313F"/>`;
+  }
+  if (c.type === "switch") {
+    const on = !!state.pressed[c.pin];
+    return `<g class="${interactive ? "comp" : ""}" data-press="${c.pin}"><rect x="${cx - 34}" y="${cy - 30}" width="68" height="40" rx="8" fill="#2B2B2B"/><rect x="${cx - 24}" y="${cy - 20}" width="48" height="20" rx="10" fill="${on ? "#2EE05F" : "#6B7480"}"/>
+      <circle cx="${cx + (on ? 14 : -14)}" cy="${cy - 10}" r="8" fill="#fff" style="transition:cx .15s"/><text x="${cx}" y="${cy + 6}" font-size="11" fill="#fff" text-anchor="middle" ${F}>${on ? "ON" : "OFF"}</text></g>`;
   }
   if (c.type === "buzzer") {
     const snd = state.sounding[c.pin];
@@ -262,7 +272,7 @@ function drawDyn() {
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<circle cx="${cx}" cy="${cy - 10}" r="62" fill="#1a1550" opacity=".18"/>`;
     if (c.type === "led" && state.pins[c.pin]) s += `<g class="led-rays"${rot}>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 54}" x2="${cx}" y2="${cy - 70}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 28})"/>`).join("")}</g>`;
     const art = compArt(c, cx, cy - 4);
-    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art"><g${rot}>${art}</g></g>${selComp === c.id ? `<rect x="${cx - 70}" y="${cy - 84}" width="140" height="146" rx="18" fill="none" stroke="#3B7DD8" stroke-width="3" stroke-dasharray="8 6" pointer-events="none"/>${c.type === "led" ? ledPalette(c) : ""}` : ""}`;
+    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art"><g${rot}>${art}</g></g>${selComp === c.id && c.type === "led" ? ledPalette(c) : ""}`;
     else s += `<g${rot}>${art}</g>`;
     if (wiringMode()) s += `<g${rot}>${legsArt(c)}</g>`;
   });
@@ -295,10 +305,9 @@ addEventListener("pointermove", e => { if (potDrag) setPot(e); });
 addEventListener("pointerup", () => { potDrag = null; });
 $("#board").addEventListener("pointerdown", e => {
   const p = e.target.closest("[data-press]"), l = e.target.closest("[data-light]");
-  if (p) { state.pressed[p.dataset.press] = true; drawDyn(); }
+  if (p) { state.pressed[p.dataset.press] = !state.pressed[p.dataset.press]; drawDyn(); } // un clic lo cierra y otro clic lo abre
   if (l) { const k = l.dataset.light; state.light[k] = (state.light[k] ?? 900) < 400 ? 900 : 150; drawDyn(); }
 });
-addEventListener("pointerup", () => { if (Object.values(state.pressed).some(Boolean)) { state.pressed = {}; drawDyn(); } });
 
 /* ======================= Editores: bloques y código ======================= */
 let ws = null, cm = null, loading = false;
@@ -321,12 +330,14 @@ function initEditors() {
   CodeMirror.defineMIME("text/x-arduino", { name: "clike", keywords: Object.fromEntries("void int float bool long byte char String const if else for while return break continue setup loop".split(" ").map(k => [k, true])), types: {}, builtin: Object.fromEntries(ARD.concat("Serial Servo attach write begin println print".split(" ")).map(k => [k, true])), atoms: Object.fromEntries(ARD_CONST.map(k => [k, true])), blockKeywords: Object.fromEntries("if else for while".split(" ").map(k => [k, true])), defKeywords: {}, hooks: { "#": function (st) { st.skipToEnd(); return "meta"; } } });
   cm = CodeMirror($("#cmWrap"), { mode: "text/x-arduino", lineNumbers: true, matchBrackets: true, autoCloseBrackets: true, indentUnit: 2, tabSize: 2, lineWrapping: true, extraKeys: { "Ctrl-Space": c => c.showHint({ hint: arduinoHint, completeSingle: false }) } });
   function arduinoHint(c) {
-    const cur = c.getCursor(), tok = c.getTokenAt(cur), w = /^\w+$/.test(tok.string) ? tok.string : "";
+    const cur = c.getCursor(), tok = c.getTokenAt(cur);
+    if (/comment|string/.test(tok.type || "")) return { list: [], from: cur, to: cur };
+    const w = /^\w+$/.test(tok.string) ? tok.string : "";
     const pool = [...ARD, ...ARD_CONST, "Serial.begin", "Serial.println", "Servo", "attach", "write", "setup", "loop", "void", "int", "float", "bool", "if", "else", "for", "while"];
     const list = [...new Set(pool)].filter(k => k.toLowerCase().startsWith(w.toLowerCase()) && k !== w).map(k => ({ text: k, displayText: k }));
     return { list, from: CodeMirror.Pos(cur.line, tok.start + (w ? 0 : tok.string.length)), to: CodeMirror.Pos(cur.line, tok.end) };
   }
-  cm.on("inputRead", (c, ch) => { if (/\w/.test(ch.text[0]) && !c.state.completionActive) c.showHint({ hint: arduinoHint, completeSingle: false }); });
+  cm.on("inputRead", (c, ch) => { if (/\w/.test(ch.text[0]) && !c.state.completionActive && !/comment|string/.test(c.getTokenTypeAt(c.getCursor()) || "")) c.showHint({ hint: arduinoHint, completeSingle: false }); });
   cm.on("change", () => { if (!loading) saveCurrent(); });
   initMultiSelect();
 }
@@ -657,7 +668,7 @@ function diagnose(x, res) {
     const loose = ws.getTopBlocks(false).find(b => !b.type.startsWith("arduino_"));
     if (loose) { show(loose); return "Hay un bloque <b>suelto</b> (te lo señalé). Los bloques solo funcionan si están encajados dentro de «⚡ Al iniciar» o «🔁 Repetir siempre». Arrástralo adentro."; }
     const bad = ws.getAllBlocks(false).find(b => b.getField("PIN") && !pins.includes(b.getFieldValue("PIN")));
-    if (bad) { show(bad); const want = state.comps.filter(c => c.type === ({ led_on: "led", led_off: "led", led_toggle: "led", led_set: "led", play_tone: "buzzer", play_freq: "buzzer", servo_move: "servo", button_pressed: "button" })[bad.type]).map(c => c.pin);
+    if (bad) { show(bad); const want = state.comps.filter(c => c.type === ({ led_on: "led", led_off: "led", led_toggle: "led", led_set: "led", play_tone: "buzzer", play_freq: "buzzer", servo_move: "servo", button_pressed: "button", motor_on: "motor", motor_off: "motor", switch_on: "switch" })[bad.type]).map(c => c.pin);
       return `El bloque que te señalé usa el <b>pin ${bad.getFieldValue("PIN")}</b>, pero ahí no hay nada conectado.${want.length ? ` Tu componente está en el <b>pin ${want.join(" o ")}</b>: cambia el número del bloque.` : ""}`; }
     const sensor = ws.getAllBlocks(false).find(b => b.getField("SENSOR") && !pins.includes(b.getFieldValue("SENSOR")));
     if (sensor) { show(sensor); return `El bloque que te señalé lee el sensor en <b>${sensor.getFieldValue("SENSOR")}</b>, pero tu sensor está en otro pin. Cámbialo.`; }
@@ -861,7 +872,7 @@ $("#editBtn").onclick = () => setEditing(!editing());
 $("#chispiX").onclick = () => $("#chispi").hidden = true;
 $("#tutBtn").onclick = e => {
   const b = e.currentTarget.getBoundingClientRect(), t = k => () => { if (editing() && k === "wiring") {} startTour(k); };
-  const items = [...(wiringMode() ? [["Cómo conectar con cables", t("wiring")], ["La protoboard", t("lesson:protoboard")], ...["led", "resistor", "button", "buzzer", "servo", "ldr", "pot"].map(k => ["Componente: " + COMPONENTS[k].name, t("lesson:comp_" + k)])] : [["El tablero y los pines", t("board")]]),
+  const items = [...(wiringMode() ? [["Cómo conectar con cables", t("wiring")], ["La protoboard", t("lesson:protoboard")], ...["led", "resistor", "button", "switch", "buzzer", "motor", "servo", "ldr", "pot"].map(k => ["Componente: " + COMPONENTS[k].name, t("lesson:comp_" + k)])] : [["El tablero y los pines", t("board")]]),
     ["El código (bloques y Arduino)", () => $("#codeHelp").click()], ["Repaso del laboratorio", t("sim")]];
   ctxMenu(b.left, b.bottom + 4, items);
 };

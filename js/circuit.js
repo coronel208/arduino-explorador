@@ -8,6 +8,8 @@ const LEGS = {
   button: [["sig", -27, "pin"], ["vcc", 27, "5V"]],
   servo: [["sig", -18, "S"], ["vcc", 0, "+"], ["gnd", 18, "−"]],
   ldr: [["vcc", -9, "5V"], ["sig", 9, "A"]],
+  switch: [["sig", -27, "pin"], ["vcc", 27, "5V"]],
+  motor: [["sig", -9, "+"], ["gnd", 9, "−"]],
   pot: [["vcc", -18, "5V"], ["sig", 0, "A"], ["gnd", 18, "−"]],
   resistor: [["r1", -36, ""], ["r2", 36, ""]],
 };
@@ -251,6 +253,13 @@ function pasteClip(at) {
   }
   selWire = null; afterCircuitChange();
 }
+// Borrar la pieza o protoboard seleccionada (se puede deshacer con Ctrl+Z)
+function delSel() {
+  const c = state.comps.find(z => z.id === selComp);
+  if (c) { state.wires = state.wires.filter(z => !z.a.startsWith(`C:${c.id}:`) && !z.b.startsWith(`C:${c.id}:`)); state.comps.splice(state.comps.indexOf(c), 1); }
+  else state.bbAt.list = bbList().filter(z => "bb" + z.id !== selComp);
+  selComp = null; afterCircuitChange();
+}
 // Menú flotante: items = [texto, acción] o [texto, [[html, acción], ...]] (fila de opciones)
 function ctxMenu(x, y, items) {
   $("#ctxMenu")?.remove();
@@ -388,7 +397,7 @@ function initCircuit() {
       if (ed && c.type === "led") items.push(["🎨 Color", Object.keys(LED_COLORS).map(k => sw(LED_COLORS[k], (c.color || "rojo") === k, () => { c.color = k; afterCircuitChange(); }))]);
       if (ed && c.type === "resistor") items.push(["Ω Valor", Object.entries(OHMS).map(([v, r]) => [`<b class="ctx-chip${+v === (c.ohms || 220) ? " on" : ""}">${r.t}</b>`, () => { c.ohms = +v; afterCircuitChange(); }])]);
       items.push(["Ver la clase", () => startTour("lesson:comp_" + c.type)]);
-      if (ed) items.push(["🗑 Borrar " + COMPONENTS[c.type].name.toLowerCase(), () => { state.wires = state.wires.filter(z => !z.a.startsWith(`C:${c.id}:`) && !z.b.startsWith(`C:${c.id}:`)); state.comps = state.comps.filter(z => z !== c); selComp = null; afterCircuitChange(); }]);
+      if (ed) items.push(["🗑 Borrar " + COMPONENTS[c.type].name.toLowerCase(), () => { state.wires = state.wires.filter(z => !z.a.startsWith(`C:${c.id}:`) && !z.b.startsWith(`C:${c.id}:`)); state.comps.splice(state.comps.indexOf(c), 1); selComp = null; afterCircuitChange(); }]);
     }
     if (!ed) items.push(["✏️ Para borrar o cambiar, entra a «Editar circuito»", null]);
     drawStatic(); ctxMenu(e.clientX, e.clientY, items);
@@ -399,6 +408,7 @@ function initCircuit() {
     if (!wiringMode() || !editing() || inField()) return;
     if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); const k = e.key.toLowerCase(); if (k === "y" || e.shiftKey) histGo(hist.redo, hist.undo); else histGo(hist.undo, hist.redo); return; }
     if ((e.ctrlKey || e.metaKey) && /^[cvd]$/i.test(e.key)) { const k = e.key.toLowerCase(); if (k === "v") { e.preventDefault(); pasteClip(); } else if (selComp && copySel()) { e.preventDefault(); if (k === "d") pasteClip(); } return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && selWire === null && selComp) { e.preventDefault(); delSel(); return; }
     if ((e.key === "r" || e.key === "R") && selComp && !e.ctrlKey && !e.metaKey) { const c = state.comps.find(z => z.id === selComp); if (c) { c.rot = ((c.rot || 0) + (e.shiftKey ? 7 : 1)) % 8; afterCircuitChange(); } }
     if (e.key === "Escape") { wireTmp = null; selWire = null; selComp = null; drawStatic(); }
     if ((e.key === "Delete" || e.key === "Backspace") && selWire !== null) { e.preventDefault(); deleteWire(selWire); }
