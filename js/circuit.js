@@ -10,10 +10,15 @@ const LEGS = {
   ldr: [["vcc", -9, "5V"], ["sig", 9, "A"]],
   switch: [["sig", -27, "pin"], ["vcc", 27, "5V"]],
   motor: [["sig", -9, "+"], ["gnd", 9, "−"]],
+  rgb: [["r", -27, "R"], ["g", -9, "G"], ["b", 9, "B"], ["gnd", 27, "−"]],
+  sonar: [["vcc", -27, "5V"], ["trig", -9, "T"], ["echo", 9, "E"], ["gnd", 27, "−"]],
   pot: [["vcc", -18, "5V"], ["sig", 0, "A"], ["gnd", 18, "−"]],
   resistor: [["r1", -36, ""], ["r2", 36, ""]],
 };
 const LEG_DY = 54;
+// Componentes con varias patas que van a pines del Arduino (c.pins = {pata: pin})
+const IO_LEGS = { rgb: ["r", "g", "b"], sonar: ["trig", "echo"] };
+const pinLabel = c => c.pins && IO_LEGS[c.type] ? "pines " + Object.values(c.pins).join(", ") : "pin " + c.pin;
 // Posición real de una pata (el componente puede estar girado en pasos de 45° alrededor de su centro)
 const legPos = (c, dx) => { const a = (c.rot || 0) * Math.PI / 4, s = Math.sin(a), co = Math.cos(a); return { x: Math.round((c.x + dx * co - 27 * s) * 100) / 100, y: Math.round((c.y + 27 + dx * s + 27 * co) * 100) / 100 }; };
 // Valores de resistencia (colores de sus bandas)
@@ -81,9 +86,11 @@ function analyzeCirc() {
   const info = {}, warn = {};
   state.comps.forEach(c => {
     const prob = []; let pin = "";
+    const pins = {};
     (LEGS[c.type] || []).forEach(([k, , lab]) => {
       const id = `C:${c.id}:${k}`, ps = pinsOf(id);
-      if (!H.get(hk(P[id].x, P[id].y)) && !state.wires.some(w => w.a === id || w.b === id)) { if (c.type !== "resistor") prob.push(`la pata ${lab} está en el aire: métela en un hueco de la protoboard o ponle un cable`); return; }
+      if (!H.get(hk(P[id].x, P[id].y)) && !state.wires.some(w => w.a === id || w.b === id)) { if (c.type !== "resistor" && !(c.type === "rgb" && "rgb".includes(k))) prob.push(`la pata ${lab} está en el aire: métela en un hueco de la protoboard o ponle un cable`); return; }
+      if ((IO_LEGS[c.type] || []).includes(k)) { const io = ps.filter(p => ALL_PINS.includes(p)); if (io.length === 1) pins[k] = io[0]; else if (io.length > 1) prob.push(`la pata ${lab} está unida a dos pines a la vez (${io.join(" y ")})`); else if (c.type === "sonar") prob.push(`la pata ${lab} no llega a ningún pin`); }
       if (k === "sig") {
         const io = ps.filter(p => (COMPONENTS[c.type].pins === "analog" ? ANALOG : ALL_PINS).includes(p));
         if (io.length === 1) pin = io[0];
@@ -94,6 +101,8 @@ function analyzeCirc() {
       if (k === "gnd" && !ps.includes("GND")) prob.push(`la pata ${lab} no llega a GND`);
       if (k === "vcc" && !ps.includes("5V") && !ps.includes("3V3")) prob.push(`la pata ${lab} no llega a 5V`);
     });
+    if (c.type === "rgb" && !Object.keys(pins).length) prob.push("ninguna pata de color (R, G o B) llega a un pin del Arduino");
+    if (IO_LEGS[c.type]) { pin = pins.r || pins.g || pins.b || pins.trig || ""; c.pins = pins; }
     prob.push(...(joined[c.id] || []));
     c.pin = prob.length ? "" : pin; info[c.id] = prob;
     if (c.pin && c.type === "led" && [...before[c.id][0]].some(p => ALL_PINS.includes(p)) && before[c.id][1].has("GND")) warn[c.id] = "No tiene resistencia: en la vida real el LED se quemaría. Pon una resistencia entre el pin y la pata + del LED.";
@@ -137,7 +146,7 @@ function drawCircuit() {
   state.comps.forEach((c, i) => {
     if (c.type === "resistor") return;
     const ok = !!c.pin, w = A.warn[c.id], info = COMPONENTS[c.type];
-    const t = ok ? `${info.icon} pin ${c.pin}${w ? " · ⚠" : ""}` : `⚠ ${info.name}: toca aquí`, wd = Math.max(110, [...t].length * 10.5 + 30);
+    const t = ok ? `${info.icon} ${pinLabel(c)}${w ? " · ⚠" : ""}` : `⚠ ${info.name}: toca aquí`, wd = Math.max(110, [...t].length * 10.5 + 30);
     const fill = !ok ? "#FFF1E6" : w ? "#F29E26" : WIRE[i % WIRE.length];
     s += `<g data-why="${c.id}" class="why"><rect x="${c.x - wd / 2}" y="${c.y - 124}" width="${wd}" height="38" rx="19" fill="${fill}" stroke="${ok ? "#fff" : "#FF6B57"}" stroke-width="3"/>
       <text x="${c.x}" y="${c.y - 98}" font-size="${ok ? 21 : 17}" fill="${ok ? "#fff" : "#C0392B"}" text-anchor="middle" ${F}>${esc(t)}</text></g>`;

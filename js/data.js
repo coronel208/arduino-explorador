@@ -26,6 +26,8 @@ const COMPONENTS = {
   servo:  { name: "Servo", icon: "🦾", pins: "digital", photo: "servo", info: "Un motorcito que gira al ángulo exacto que le digas (0° a 180°)." },
   switch: { name: "Interruptor", icon: "🎛️", pins: "digital", photo: null, info: "Se queda en ENCENDIDO o APAGADO hasta que lo cambies. Cuando está encendido, el pin lee HIGH." },
   motor:  { name: "Motor", icon: "⚙️", pins: "digital", photo: null, info: "Gira cuando el pin le manda energía (HIGH) y se detiene cuando lo apagas (LOW)." },
+  rgb:    { name: "LED RGB", icon: "🌈", pins: "multi", photo: null, info: "Un LED de 3 colores: rojo (R), verde (G) y azul (B). Mezclando los 3 se hacen todos los colores." },
+  sonar:  { name: "Sensor de distancia", icon: "📏", pins: "multi", photo: null, info: "Mide qué tan lejos está algo, en centímetros, mandando un sonido que no se oye (ultrasonido)." },
   pot:    { name: "Potenciómetro", icon: "🎚️", pins: "analog", photo: null, info: "Una perilla que giras para dar un número entre 0 y 1023. Va en los pines analógicos A0 a A5." },
   ldr:    { name: "Sensor de luz", icon: "☀️", pins: "analog", photo: "ldr", info: "Mide cuánta luz hay. Va en los pines analógicos A0 a A5." },
   resistor: { name: "Resistencia", icon: "🟫", pins: "none", photo: null, info: "Frena un poco la electricidad para proteger al LED. Se mide en ohmios (Ω): para un LED se usa una de 220 Ω." },
@@ -56,6 +58,10 @@ const off = p => BL("led_off", {}, { PIN: String(p) });
 const wait = s => BL("wait_sec", { SECS: val(s) });
 const tone = (n, p, s) => BL("play_tone", { SECS: val(s) }, { NOTE: n, PIN: String(p) });
 const servo = (p, d) => BL("servo_move", { DEG: val(d) }, { PIN: String(p) });
+const motorOn = p => BL("motor_on", {}, { PIN: String(p) });
+const motorOff = p => BL("motor_off", {}, { PIN: String(p) });
+const pot = s => BL("pot_level", {}, { SENSOR: s });
+const moreThan = (a, n) => ({ type: "logic_compare", fields: { OP: "GT" }, inputs: { A: { block: a }, B: NUMS(n) } });
 const btn = p => BL("button_pressed", {}, { PIN: String(p) });
 const dark = s => BL("is_dark", {}, { SENSOR: s });
 const light = s => BL("light_level", {}, { SENSOR: s });
@@ -119,6 +125,7 @@ const LEVELS = [
   { n: 2, name: "Ciclos, preguntas y sensores", icon: "🔁", mode: "blocks", color: "#8E6CEF", text: "Repeticiones, condicionales, sensores, variables y la consola." },
   { n: 3, name: "Mi primer código", icon: "⌨️", mode: "code", color: "#3B7DD8", text: "Escribe código Arduino de verdad, paso a paso." },
   { n: 4, name: "Código experto", icon: "🏆", mode: "code", color: "#E5559A", text: "Retos más difíciles en código. ¡Aquí ya vuelas solo!" },
+  { n: 5, name: "Inventor de verdad", icon: "🚀", mode: "blocks", color: "#F29E26", text: "Motores, interruptores y perillas: inventos con piezas nuevas." },
 ];
 const UNLOCK_PER_LEVEL = 4;
 
@@ -322,6 +329,60 @@ const EXPERIMENTS = [
       [r.every(e => /[1-6]\s*$/.test(e.text)), "Los números van del 1 al 6", "random(1, 7) da números del 1 al 6."]]; },
     extra: (ev, c) => T.code(c, /==\s*6/) && T.code(c, /ganaste/i),
     solutionCode: "void setup() {\n  Serial.begin(9600);\n  pinMode(2, INPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == HIGH) {\n    int dado = random(1, 7);\n    Serial.print(\"Salió: \");\n    Serial.println(dado);\n    delay(500);\n  }\n}\n" },
+  /* ---------- NIVEL 5 · Inventor de verdad ---------- */
+  { id: "ventilador", cats: ["motor","esperar","sensores","decisiones","sonido"], level: 5, mode: "blocks", lesson: "comp_switch", guided: false, pick: true, title: "Ventilador con interruptor", icon: "🌀",
+    goal: "Un ventilador: cuando el interruptor está encendido, el motor gira. Cuando lo apagas, el motor se detiene. Debe funcionar todas las veces.",
+    extraText: "Que además suene una nota mientras el motor gira (zumbador en pin 8).",
+    comps: [{ type: "switch", pin: "2" }, { type: "motor", pin: "6" }], test: { time: 9, btn: { 2: [[2, 4], [6, 7]] } },
+    check: ev => [
+      [T.at(ev, 6, 3.2) === 1, "Con el interruptor encendido, el motor gira", "Si el interruptor está encendido, enciende el motor."],
+      [T.at(ev, 6, 5) === 0, "Al apagarlo, el motor se detiene", "Agrega la parte «si no»: apaga el motor."],
+      [T.at(ev, 6, 6.6) === 1 && T.at(ev, 6, 8) === 0, "Funciona todas las veces", "La pregunta debe estar en la parte que se repite."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= 2 && e.t < 4) && !ev.some(e => e.k === "tone" && e.t >= 4.6 && e.t < 5.8),
+    solution: () => program([], [ifElse(btn(2), [motorOn(6)], [motorOff(6)])]) },
+  { id: "motor_luz", cats: ["luces","motor","esperar","sensores","decisiones"], level: 5, mode: "blocks", lesson: "comp_motor", guided: false, pick: true, title: "Motor con luz de aviso", icon: "🚨",
+    goal: "Una máquina segura: cuando el interruptor está encendido, el motor gira Y la luz de aviso (LED) se enciende. Cuando lo apagas, las dos cosas se apagan.",
+    extraText: "Que el zumbador (pin 8) suene mientras la máquina está encendida.",
+    comps: [{ type: "switch", pin: "2" }, { type: "motor", pin: "6" }, { type: "led", pin: "13" }], test: { time: 9, btn: { 2: [[2, 4], [6, 7]] } },
+    check: ev => [
+      [T.at(ev, 6, 3.2) === 1, "Encendido, el motor gira", "Si el interruptor está encendido, enciende el motor."],
+      [T.at(ev, 13, 3.2) === 1, "Encendido, la luz de aviso se prende", "Enciende también el LED."],
+      [T.at(ev, 6, 5) === 0 && T.at(ev, 13, 5) === 0, "Apagado, motor y luz se apagan", "En «si no» apaga las dos cosas."],
+      [T.at(ev, 6, 6.6) === 1 && T.at(ev, 13, 6.6) === 1 && T.at(ev, 6, 8) === 0, "Funciona todas las veces", "La pregunta debe estar en la parte que se repite."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= 2 && e.t < 4),
+    solution: () => program([], [ifElse(btn(2), [motorOn(6), on(13)], [motorOff(6), off(13)])]) },
+  { id: "perilla", cats: ["luces","esperar","sensores","decisiones","numeros"], level: 5, mode: "blocks", lesson: "comp_pot", guided: false, pick: true, title: "Luz con perilla", icon: "🎚️",
+    goal: "Una lámpara con perilla: si giras el potenciómetro hacia el lado alto (más de 512), el LED se enciende. Hacia el lado bajo, se apaga.",
+    extraText: "Que además el zumbador (pin 8) suene cuando la lámpara esté encendida.",
+    comps: [{ type: "pot", pin: "A0" }, { type: "led", pin: "9" }], test: { time: 9, analog: { A0: [[0, 3, 200], [3, 6, 800], [6, 9, 200]] } },
+    check: (ev, c) => [
+      [T.has(c, "pot_level") || T.has(c, "light_level"), "Lees la perilla con un bloque de sensor", "Usa «🎚️ valor del potenciómetro» en «Sensores»."],
+      [T.at(ev, 9, 1.5) === 0, "Con la perilla baja, el LED está apagado", "En «si no» apaga el LED."],
+      [T.at(ev, 9, 4.5) === 1, "Con la perilla alta, el LED se enciende", "Si el valor es mayor que 512, enciende el LED."],
+      [T.at(ev, 9, 7.5) === 0, "Al bajarla otra vez, se apaga", "La pregunta debe estar en la parte que se repite."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= 3 && e.t < 6),
+    solution: () => program([], [ifElse(moreThan(pot("A0"), 512), [on(9)], [off(9)])]) },
+  { id: "dos_luces", cats: ["luces","esperar","sensores","decisiones","numeros"], level: 5, mode: "blocks", lesson: "comp_pot", guided: false, pick: true, title: "La perilla elige la luz", icon: "🔀",
+    goal: "Dos LEDs y una perilla: con la perilla baja (menos de 512) se enciende un LED; con la perilla alta se enciende el otro. Nunca los dos a la vez.",
+    extraText: "Que el zumbador (pin 8) suene mientras la perilla está en el lado alto.",
+    comps: [{ type: "pot", pin: "A0" }, { type: "led", pin: "10" }, { type: "led", pin: "11" }], test: { time: 9, analog: { A0: [[0, 3, 200], [3, 6, 800], [6, 9, 200]] } },
+    check: ev => [
+      [T.at(ev, 10, 1.5) + T.at(ev, 11, 1.5) === 1, "Con la perilla baja, se enciende UNA luz", "En «si no» enciende el otro LED y apaga el primero."],
+      [T.at(ev, 10, 4.5) + T.at(ev, 11, 4.5) === 1, "Con la perilla alta, se enciende UNA luz", "Si el valor es mayor que 512, enciende un LED y apaga el otro."],
+      [T.at(ev, 10, 1.5) !== T.at(ev, 10, 4.5), "Son luces distintas", "Cada lado de la perilla debe encender un LED diferente."],
+      [T.at(ev, 10, 7.5) === T.at(ev, 10, 1.5), "Al bajarla otra vez, vuelve a cambiar", "La pregunta debe estar en la parte que se repite."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= 3 && e.t < 6),
+    solution: () => program([], [ifElse(moreThan(pot("A0"), 512), [on(10), off(11)], [off(10), on(11)])]) },
+  { id: "arranque", cats: ["motor","esperar","ciclos"], level: 5, mode: "blocks", lesson: "comp_motor", guided: false, pick: true, title: "Tres arranques", icon: "🏎️",
+    goal: "El motor tiene que arrancar exactamente 3 veces: gira unos 2 segundos, se detiene 1 segundo, y se repite. Después se queda quieto. Usa un ciclo.",
+    extraText: "Después del tercer arranque, haz sonar una nota (conecta un zumbador).",
+    comps: [{ type: "motor", pin: "6" }], test: { time: 12 },
+    check: (ev, c) => [
+      [T.has(c, "controls_repeat_ext"), "Usas el ciclo «repetir»", "Busca «repetir … veces» en «Ciclos»."],
+      [T.ons(ev, "6").length === 3, "El motor arranca exactamente 3 veces", `Arrancó ${T.ons(ev, "6").length} veces. Pon el ciclo en «Al iniciar».`],
+      [T.onDur(ev, "6").length > 0 && T.onDur(ev, "6").every(d => d >= 1.5), "Cada arranque dura unos 2 segundos", "Agrega una espera de 2 segundos después de encender."]],
+    extra: ev => ev.some(e => e.k === "tone" && e.t >= (T.ons(ev, "6")[2] ?? 99)),
+    solution: () => program([repeat(3, [motorOn(6), wait(2), motorOff(6), wait(1)])], []) },
 ];
 
 /* ======================= CLASES (pop-ups antes de cada tema) ======================= */
@@ -335,6 +396,8 @@ const COMP_HOWTO = {
   servo: "Tiene 3 cables: café o negro = − (GND), rojo = + (5V) y naranja o amarillo = señal (va a un pin).",
   switch: "No tiene + ni −. Una pata va a un pin del Arduino y la otra a 5V (la fila roja +).",
   motor: "Tiene + y −. La pata + va a un pin del Arduino y la pata − a GND (la fila azul −).",
+  rgb: "Tiene 4 patas: R, G y B van cada una a un pin del Arduino (con una resistencia cada una en la vida real) y la pata larga − va a GND.",
+  sonar: "Tiene 4 patas: 5V a la fila roja +, GND a la fila azul −, T (trig) a un pin y E (echo) a otro pin del Arduino.",
   pot: "Tiene 3 patas: la de un lado va a 5V, la del otro a GND y la del centro a un pin analógico (A0 a A5).",
   ldr: "No tiene + ni −. Una pata va a 5V y la otra a un pin analógico (A0 a A5).",
   resistor: "No tiene + ni −. Va «en el camino» del LED: entre el pin y la pata + del LED (o entre la pata − y GND).",
@@ -380,6 +443,17 @@ const LESSONS = {
     { art: "⚙️", title: "Un motor que gira", text: "El motor gira mientras el pin le manda energía (HIGH) y se detiene cuando lo apagas (LOW)." },
     { art: "➕", title: "Cómo se conecta", text: "Tiene dos patas: la + va a un pin del Arduino y la − a GND (la fila azul −). Como el LED, pero con movimiento." },
     { art: "🧩", title: "En bloques y en código", text: "Usa «⚙️ encender motor pin …» y «apagar motor». En código es digitalWrite(pin, HIGH) para girar y LOW para detenerlo.", block: ["⚙️ encender motor pin 6", "#3B7DD8"], code: "digitalWrite(6, HIGH);" },
+  ] },
+  comp_rgb: { name: "Componente: el LED RGB", steps: [
+    { art: "🌈", title: "Tres luces en una", text: "El LED RGB tiene adentro un LED rojo (R), uno verde (G) y uno azul (B). Si prendes dos o tres a la vez, se mezclan: rojo + verde = amarillo, los tres = blanco." },
+    { art: "🔌", title: "Cómo se conecta", text: "Tiene 4 patas. R, G y B van cada una a un pin distinto del Arduino. La pata − va a GND (la fila azul −). No hace falta usar los 3 colores." },
+    { art: "🧩", title: "En bloques y en código", text: "Usa el bloque «🌈 LED RGB … color …»: eliges los 3 pines y el color. En código, cada color es un digitalWrite.", block: ["🌈 LED RGB color amarillo", "#3FAE49"], code: "digitalWrite(9, HIGH);   // rojo\ndigitalWrite(10, HIGH);  // verde\ndigitalWrite(11, LOW);   // azul" },
+  ] },
+  comp_sonar: { name: "Componente: el sensor de distancia", steps: [
+    { art: "📏", title: "Mide con sonido", text: "El sensor manda un sonido muy agudo que no oímos y espera el rebote. Mientras más tarda en volver, más lejos está lo que tiene enfrente." },
+    { art: "🔌", title: "Cómo se conecta", text: "Tiene 4 patas: 5V a la fila roja +, GND a la fila azul −, T (trig, el que manda el sonido) a un pin y E (echo, el que escucha) a otro pin." },
+    { art: "🧩", title: "En bloques y en código", text: "El bloque «📏 distancia en cm» te da el número. En código se usa pulseIn para medir cuánto tarda el eco.", block: ["📏 distancia en cm (trig 7 eco 8)", "#F29E26"], code: "digitalWrite(7, HIGH);\ndelayMicroseconds(10);\ndigitalWrite(7, LOW);\nlong cm = pulseIn(8, HIGH) * 0.034 / 2;" },
+    { art: "🧪", title: "Pruébalo", text: "En el dibujo del sensor hay un deslizador: muévelo para acercar o alejar el objeto mientras corre el programa." },
   ] },
   comp_pot: { name: "Componente: el potenciómetro", steps: [
     { art: "🎚️", title: "Una perilla que mide", text: "El potenciómetro es una perilla: al girarla, el Arduino lee un número entre 0 (todo a un lado) y 1023 (todo al otro)." },

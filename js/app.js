@@ -154,6 +154,7 @@ function boardArt() {
   return s;
 }
 
+const sonarDist = p => { const c = state.comps.find(z => z.type === "sonar" && (z.pins?.trig === String(p) || z.pins?.echo === String(p))); return c ? state.light["d:" + c.id] ?? 100 : 100; };
 const analogOf = p => state.light[p] ?? (state.comps.some(c => c.pin === p && c.type === "pot") ? 512 : 900);
 function compArt(c, cx, cy, interactive = true) {
   const on = !!state.pins[c.pin];
@@ -174,6 +175,19 @@ function compArt(c, cx, cy, interactive = true) {
       <circle class="${pr ? "" : "btn-idle"}" cx="${cx}" cy="${cy - 14}" r="${pr ? 16 : 20}" style="transition:r .15s" fill="${pr ? "#B42F22" : "#E24B4A"}" stroke="#151515" stroke-width="4"/>
       ${pr ? `<circle class="press-ring" cx="${cx}" cy="${cy - 14}" r="24" fill="none" stroke="#FFC93C" stroke-width="4"/>` : ""}
       <circle cx="${cx - 6}" cy="${cy - 21}" r="5" fill="#fff" opacity="${pr ? .2 : .5}"/></g>`;
+  }
+  if (c.type === "rgb") {
+    const p = c.pins || {}, v = k => state.pins[p[k]] ? 255 : 0, on = v("r") || v("g") || v("b"), col = on ? `rgb(${v("r")},${v("g")},${v("b")})` : "#E8EEF3";
+    return `${on ? `<circle cx="${cx}" cy="${cy - 18}" r="62" fill="${col}" opacity=".35" filter="url(#blur)"/>` : ""}<rect x="${cx - 36}" y="${cy + 6}" width="72" height="9" rx="3" fill="${col}" stroke="#0002" stroke-width="2"/>
+      <path d="M${cx - 30} ${cy + 7} V${cy - 22} A30 30 0 0 1 ${cx + 30} ${cy - 22} V${cy + 7} Z" fill="${col}" opacity="${on ? 1 : .8}" stroke="${on ? "#fff" : "#0003"}" stroke-width="2"/>
+      <text x="${cx}" y="${cy - 12}" font-size="14" text-anchor="middle" fill="#22313F" ${F}>RGB</text>`;
+  }
+  if (c.type === "sonar") {
+    const d = state.light["d:" + c.id] ?? 100;
+    return `<rect x="${cx - 48}" y="${cy - 34}" width="96" height="48" rx="6" fill="#2F6FD8" stroke="#1B4A9C" stroke-width="2"/>
+      ${[-24, 24].map(a => `<circle cx="${cx + a}" cy="${cy - 10}" r="17" fill="#C9D1D9" stroke="#8794A0" stroke-width="3"/><circle cx="${cx + a}" cy="${cy - 10}" r="9" fill="#4A525C"/>`).join("")}
+      <g class="${interactive ? "comp" : ""}" data-dist="${c.id}"><rect x="${cx - 50}" y="${cy - 62}" width="100" height="12" rx="6" fill="#fff" stroke="#22313F" stroke-width="2"/><circle cx="${cx - 50 + d / 200 * 100}" cy="${cy - 56}" r="9" fill="#E24B4A" stroke="#fff" stroke-width="2"/></g>
+      <rect x="${cx - 35}" y="${cy + 22}" width="70" height="18" rx="9" fill="#2F6FD8"/><text x="${cx}" y="${cy + 35}" font-size="12" fill="#fff" text-anchor="middle" ${F}>${d} cm</text>`;
   }
   if (c.type === "motor") {
     const on = !!state.pins[c.pin];
@@ -272,7 +286,7 @@ function drawDyn() {
     if (c.type === "ldr" && (state.light[c.pin] ?? 900) < 400) s += `<circle cx="${cx}" cy="${cy - 10}" r="62" fill="#1a1550" opacity=".18"/>`;
     if (c.type === "led" && state.pins[c.pin]) s += `<g class="led-rays"${rot}>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${cx}" y1="${cy - 54}" x2="${cx}" y2="${cy - 70}" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy - 28})"/>`).join("")}</g>`;
     const art = compArt(c, cx, cy - 4);
-    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art"><g${rot}>${art}</g></g>${selComp === c.id && c.type === "led" ? ledPalette(c) : ""}`;
+    if (wiringMode() && editing()) s += `<g data-drag="${i}" class="drag-art"><g${rot}${selComp === c.id ? ' class="sel-glow"' : ""}>${art}</g></g>${selComp === c.id && c.type === "led" ? ledPalette(c) : ""}`;
     else s += `<g${rot}>${art}</g>`;
     if (wiringMode()) s += `<g${rot}>${legsArt(c)}</g>`;
   });
@@ -297,9 +311,11 @@ function animateServos() {
 }
 // Perilla del potenciómetro: se arrastra el deslizador del dibujo
 let potDrag = null;
-const setPot = e => { const t = potDrag, p = svgPt(e); state.light[t.pin] = Math.round(Math.max(0, Math.min(1, (p.x - t.x0) / 100)) * 1023); drawDyn(); };
+const setPot = e => { const t = potDrag, p = svgPt(e); state.light[t.key] = Math.round(Math.max(0, Math.min(1, (p.x - t.x0) / 100)) * t.max); drawDyn(); };
 $("#board").addEventListener("pointerdown", e => {
-  const pt = e.target.closest("[data-pot]"); if (pt && !e.target.closest("[data-drag]")) { const c = state.comps.find(z => z.pin === pt.dataset.pot && z.type === "pot"); if (c && wiringMode()) { potDrag = { pin: c.pin, x0: c.x - 50 }; setPot(e); e.preventDefault(); return; } }
+  const pt = e.target.closest("[data-pot],[data-dist]"); if (pt && !e.target.closest("[data-drag]") && wiringMode()) {
+    const sonar = pt.dataset.dist !== undefined, c = state.comps.find(z => sonar ? z.id === pt.dataset.dist : z.pin === pt.dataset.pot && z.type === "pot");
+    if (c) { potDrag = { key: sonar ? "d:" + c.id : c.pin, max: sonar ? 200 : 1023, x0: c.x - 50 }; setPot(e); e.preventDefault(); return; } }
 });
 addEventListener("pointermove", e => { if (potDrag) setPot(e); });
 addEventListener("pointerup", () => { potDrag = null; });
@@ -325,7 +341,7 @@ function initEditors() {
   });
   new ResizeObserver(() => Blockly.svgResize(ws)).observe($("#blockly"));
   // Arduino: las palabras que existen se iluminan (cyan); las mal escritas quedan sin color. Además se autocompleta
-  const ARD = "pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds tone noTone map random randomSeed constrain abs min max millis micros".split(" ");
+  const ARD = "pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds pulseIn tone noTone map random randomSeed constrain abs min max millis micros".split(" ");
   const ARD_CONST = "HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN A0 A1 A2 A3 A4 A5 true false".split(" ");
   CodeMirror.defineMIME("text/x-arduino", { name: "clike", keywords: Object.fromEntries("void int float bool long byte char String const if else for while return break continue setup loop".split(" ").map(k => [k, true])), types: {}, builtin: Object.fromEntries(ARD.concat("Serial Servo attach write begin println print".split(" ")).map(k => [k, true])), atoms: Object.fromEntries(ARD_CONST.map(k => [k, true])), blockKeywords: Object.fromEntries("if else for while".split(" ").map(k => [k, true])), defKeywords: {}, hooks: { "#": function (st) { st.skipToEnd(); return "meta"; } } });
   cm = CodeMirror($("#cmWrap"), { mode: "text/x-arduino", lineNumbers: true, matchBrackets: true, autoCloseBrackets: true, indentUnit: 2, tabSize: 2, lineWrapping: true, extraKeys: { "Ctrl-Space": c => c.showHint({ hint: arduinoHint, completeSingle: false }) } });
@@ -333,8 +349,17 @@ function initEditors() {
     const cur = c.getCursor(), tok = c.getTokenAt(cur);
     if (/comment|string/.test(tok.type || "")) return { list: [], from: cur, to: cur };
     const w = /^\w+$/.test(tok.string) ? tok.string : "";
-    const pool = [...ARD, ...ARD_CONST, "Serial.begin", "Serial.println", "Servo", "attach", "write", "setup", "loop", "void", "int", "float", "bool", "if", "else", "for", "while"];
-    const list = [...new Set(pool)].filter(k => k.toLowerCase().startsWith(w.toLowerCase()) && k !== w).map(k => ({ text: k, displayText: k }));
+    // [nombre, tipo, explicación]: f = orden, c = constante, k = palabra del lenguaje
+    const DOCS = { pinMode: ["f", "elige si un pin es entrada o salida"], digitalWrite: ["f", "enciende (HIGH) o apaga (LOW) un pin"], digitalRead: ["f", "lee un botón: HIGH o LOW"], analogRead: ["f", "lee un sensor: de 0 a 1023"], analogWrite: ["f", "manda una intensidad de 0 a 255"], delay: ["f", "espera en milisegundos"], delayMicroseconds: ["f", "espera en microsegundos"], pulseIn: ["f", "mide cuánto dura una señal"], tone: ["f", "hace sonar una nota"], noTone: ["f", "calla el zumbador"], map: ["f", "cambia un número de una escala a otra"], random: ["f", "número al azar"], randomSeed: ["f", "semilla del azar"], constrain: ["f", "limita un número entre dos valores"], abs: ["f", "valor sin signo"], min: ["f", "el menor de dos números"], max: ["f", "el mayor de dos números"], millis: ["f", "milisegundos desde que empezó"], micros: ["f", "microsegundos desde que empezó"],
+      HIGH: ["c", "encendido (1)"], LOW: ["c", "apagado (0)"], INPUT: ["c", "pin de entrada"], OUTPUT: ["c", "pin de salida"], INPUT_PULLUP: ["c", "entrada con resistencia interna"], LED_BUILTIN: ["c", "el LED de la placa (pin 13)"], true: ["c", "verdadero"], false: ["c", "falso"],
+      "Serial.begin": ["f", "abre la consola"], "Serial.println": ["f", "escribe en la consola y salta de línea"], Servo: ["k", "crea un servo"], attach: ["f", "conecta el servo a un pin"], write: ["f", "mueve el servo a un ángulo"],
+      setup: ["k", "se hace una vez al empezar"], loop: ["k", "se repite para siempre"], void: ["k", "función que no devuelve nada"], int: ["k", "número entero"], float: ["k", "número con decimales"], bool: ["k", "verdadero o falso"], if: ["k", "si se cumple…"], else: ["k", "si no…"], for: ["k", "repite un número de veces"], while: ["k", "repite mientras se cumpla"] };
+    const ICON = { f: "ƒ", c: "#", k: "◆" };
+    const list = Object.keys(DOCS).filter(k => k.toLowerCase().startsWith(w.toLowerCase()) && k !== w).map(k => ({
+      text: k,
+      render(el) { el.innerHTML = `<span class="hint-ic ic-${DOCS[k][0]}">${ICON[DOCS[k][0]]}</span><span class="hint-name"><b>${k.slice(0, w.length)}</b>${k.slice(w.length)}</span><span class="hint-doc">${DOCS[k][1]}</span>`; },
+      hint(cm, data, comp) { const isFn = DOCS[k][0] === "f" && k !== "Servo"; cm.replaceRange(isFn ? k + "()" : k, data.from, data.to); if (isFn) cm.setCursor({ line: data.from.line, ch: data.from.ch + k.length + 1 }); },
+    }));
     return { list, from: CodeMirror.Pos(cur.line, tok.start + (w ? 0 : tok.string.length)), to: CodeMirror.Pos(cur.line, tok.end) };
   }
   cm.on("inputRead", (c, ch) => { if (/\w/.test(ch.text[0]) && !c.state.completionActive && !/comment|string/.test(c.getTokenTypeAt(c.getCursor()) || "")) c.showHint({ hint: arduinoHint, completeSingle: false }); });
@@ -475,7 +500,7 @@ function testEnv(test) {
     DONE, ev, alive() {}, stopped: () => false, now: () => t,
     setPin(p, v) { p = String(p); ev.push({ t, k: "pin", pin: p, v, prev: pins[p] || 0 }); pins[p] = v; }, getPin: p => pins[String(p)] || 0,
     async sleep(sec) { adv(Math.max(0, sec)); }, async tick() { adv(0.0005); }, async hl() { adv(0.0003); },
-    pressed: p => inR(test.btn?.[String(p)], t), analog: s => inR(test.dark?.[s], t) ? 150 : 900,
+    pressed: p => inR(test.btn?.[String(p)], t), analog: s => { const g = (test.analog?.[s] || []).find(([a, b]) => t >= a && t < b); return g ? g[2] : inR(test.dark?.[s], t) ? 150 : 900; },
     async sound(p, label, hz, sec, block) { ev.push({ t, k: "tone", pin: String(p), note: label, hz }); if (block) adv(Math.max(0, sec)); },
     async servoTo(p, d) { ev.push({ t, k: "servo", pin: String(p), deg: d }); adv(0.001); },
     print(text, nl) { line += text; if (nl) { ev.push({ t, k: "print", text: line }); line = ""; } },
@@ -491,6 +516,7 @@ function blockApi(env) {
     toneHz: (hz, p, s) => env.sound(p, noteName(+hz || 440), +hz || 440, +s || 0, true),
     tone: (n, p, s) => env.sound(p, n, NOTES[n], +s || 0, true),
     servo: async (p, d) => { await env.servoTo(p, +d || 0); await env.sleep(0.15); },
+    rgb: async (r, g, b, col) => { const bits = RGB_BITS[col] || "000"; [r, g, b].forEach((p, k) => env.setPin(p, bits[k] === "1" ? 1 : 0)); }, dist: (t, e) => sonarDist(t),
     btn: p => env.pressed(p), dark: s => env.analog(s) < 400, light: s => env.analog(s),
     print: async x => env.print(fmt(x), true),
   };
@@ -502,6 +528,7 @@ function codeApi(env) {
     serial_begin: async () => {}, serial_println: async (x = "") => env.print(fmt(x), true), serial_print: async x => env.print(fmt(x), false),
     pinMode: async (p, m) => env.mode(toPin(p), m), digitalWrite: async (p, v) => env.setPin(toPin(p), v ? 1 : 0), analogWrite: async (p, v) => env.setPin(toPin(p), v > 0 ? 1 : 0),
     digitalRead: async p => env.pressed(toPin(p)) ? 1 : 0, analogRead: async s => env.analog(String(s)),
+    pulseIn: async p => Math.round(sonarDist(p) * 2 / 0.0343),
     delay: ms => env.sleep((+ms || 0) / 1000), delayMicroseconds: async () => {},
     tone: async (p, hz, dur) => env.sound(toPin(p), noteName(hz), hz, dur ? dur / 1000 : 0.5, false), noTone: async () => {},
     random: (a, b) => b === undefined ? Math.floor(env.rnd() * a) : a + Math.floor(env.rnd() * (b - a)),
@@ -557,7 +584,7 @@ async function checkMission() {
   const rk = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [map[k] || k, v]));
   const toKid = t => t.replace(/( (?:del|en el|en|al) )?pin (A?\d+)/g, (m, pre, p) => map[p] ? (pre || "") + "pin " + map[p] : x.free && pre ? "" : m);
   const attempt = async test => {
-    const env = testEnv({ ...test, btn: rk(test.btn), dark: rk(test.dark) }); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; }
+    const env = testEnv({ ...test, btn: rk(test.btn), dark: rk(test.dark), analog: rk(test.analog) }); try { await r.run(env); } catch (e) { if (e !== env.DONE) throw e; }
     env.ev = env.ev.filter(e => !e.pin || state.comps.some(c => c.pin === e.pin)); // señales a pines sin nada conectado no cuentan
     env.ev.forEach(e => { if (!e.pin || !x.free) return; e.pin = inv[e.pin] || (map[e.pin] ? "sin-" + e.pin : e.pin); });
     const res = [...(x.pick ? [[!need.length, "Conectaste los componentes correctos", "Te falta conectar: " + need.map(n => `${COMPONENTS[n.type].name}${x.free ? "" : " en pin " + n.pin}`).join(", ")]] : []), ...x.check(env.ev, ctx)];
@@ -710,7 +737,7 @@ function renderCompTools() {
   const show = state.mode === "free" || state.exp?.free;
   if (!show) { $("#freeTools").innerHTML = ""; return; }
   const used = state.comps.map(c => c.pin);
-  $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).filter(([, c]) => c.pins !== "none").map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
+  $("#freeTools").innerHTML = `<span class="tools-label">🔌 Conectar:</span><select id="cType" aria-label="Componente">${Object.entries(COMPONENTS).filter(([, c]) => c.pins === "digital" || c.pins === "analog").map(([k, c]) => `<option value="${k}">${c.icon} ${c.name}</option>`).join("")}</select>
     <select id="cColor" aria-label="Color">${Object.keys(LED_COLORS).map(c => `<option>${c}</option>`).join("")}</select>
     <select id="cPin" aria-label="Pin"></select><button class="btn ghost sm" id="pin01" title="¿Y los pines 0 y 1?">❓ 0 y 1</button><button class="btn go sm" id="addComp">➕ Conectar</button>
     ${state.comps.map((c, i) => `<span class="chip" style="border-color:${WIRE[i]}">${COMPONENTS[c.type].icon} ${c.pin}<button data-rm="${i}" title="Quitar">✖</button></span>`).join("")}`;
@@ -876,7 +903,7 @@ function tutGroups() {
   const T = k => [TOURS[k].name, () => startTour(k)];
   return [
     ["Plataforma", [T("board"), T("project"), T("sim"), T("connect"), T("wiring"), L("protoboard"), T("editMode")].filter(x => x[0] && x[0] !== "undefined")],
-    ["Componentes", ["led", "resistor", "button", "switch", "buzzer", "motor", "servo", "ldr", "pot"].map(k => L("comp_" + k, COMPONENTS[k].icon + " " + COMPONENTS[k].name))],
+    ["Componentes", ["led", "rgb", "resistor", "button", "switch", "buzzer", "motor", "servo", "ldr", "pot", "sonar"].map(k => L("comp_" + k, COMPONENTS[k].icon + " " + COMPONENTS[k].name))],
     ["Código", [["Con bloques", null], ...["intro", "setup_loop", "ciclos", "condicionales", "sensores", "variables", "consola"].map(k => L(k)), ["En Arduino", null], ...["codigo", "tone", "if_codigo", "serial", "for", "analog", "random"].map(k => L(k)), ["Guía: de bloques a código", () => { if (editing()) setEditing(false); $("#codeHelp").click(); }]]],
   ];
 }
@@ -897,7 +924,7 @@ $("#tutBtn").onclick = e => {
   const close = () => { m.remove(); sub?.remove(); delete bt.dataset.open; };
   m.onmouseover = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
   m.onclick = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
-  open(0);
+
   setTimeout(() => addEventListener("pointerdown", function h(ev) { if (ev.target.closest("#tutMenu,.tut-sub,#tutBtn")) return; close(); removeEventListener("pointerdown", h); }), 0);
 };
 $("#codeHelp").onclick = () => {

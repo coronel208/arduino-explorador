@@ -60,3 +60,5 @@
 - Boton y interruptor: un clic activa, otro desactiva. Nuevos: interruptor (switch) y motor (blocks motor_on/off, switch_on, tutoriales). Supr/Retroceso borra la pieza seleccionada (deshacible). Sin contorno de seleccion en piezas. Sugerencias del editor oscuras, sin sugerir en comentarios.
 
 - Tutoriales: menu con secciones Plataforma / Componentes / Codigo (panel lateral a la izquierda). Clase if_codigo ahora explica digitalRead y analogRead.
+
+- Nivel 5 (Inventor de verdad): ventilador, motor_luz, perilla, dos_luces, arranque. Componentes nuevos: LED RGB (rgb) y sensor de distancia (sonar) con c.pins (IO_LEGS), bloques rgb_color/distance_cm, pulseIn simulado. Sugerencias de codigo con icono y explicacion. Falta: display de 7 segmentos.
