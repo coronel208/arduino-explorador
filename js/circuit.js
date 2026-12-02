@@ -11,13 +11,14 @@ const LEGS = {
   switch: [["sig", -27, "pin"], ["vcc", 27, "5V"]],
   motor: [["sig", -9, "+"], ["gnd", 9, "−"]],
   rgb: [["r", -27, "R"], ["g", -9, "G"], ["b", 9, "B"], ["gnd", 27, "−"]],
+  seg7: [["a", -63, "a"], ["b", -45, "b"], ["c", -27, "c"], ["d", -9, "d"], ["e", 9, "e"], ["f", 27, "f"], ["g", 45, "g"], ["gnd", 63, "−"]],
   sonar: [["vcc", -27, "5V"], ["trig", -9, "T"], ["echo", 9, "E"], ["gnd", 27, "−"]],
   pot: [["vcc", -18, "5V"], ["sig", 0, "A"], ["gnd", 18, "−"]],
   resistor: [["r1", -36, ""], ["r2", 36, ""]],
 };
 const LEG_DY = 54;
 // Componentes con varias patas que van a pines del Arduino (c.pins = {pata: pin})
-const IO_LEGS = { rgb: ["r", "g", "b"], sonar: ["trig", "echo"] };
+const IO_LEGS = { rgb: ["r", "g", "b"], sonar: ["trig", "echo"], seg7: ["a", "b", "c", "d", "e", "f", "g"] };
 const pinLabel = c => c.pins && IO_LEGS[c.type] ? "pines " + Object.values(c.pins).join(", ") : "pin " + c.pin;
 // Posición real de una pata (el componente puede estar girado en pasos de 45° alrededor de su centro)
 const legPos = (c, dx) => { const a = (c.rot || 0) * Math.PI / 4, s = Math.sin(a), co = Math.cos(a); return { x: Math.round((c.x + dx * co - 27 * s) * 100) / 100, y: Math.round((c.y + 27 + dx * s + 27 * co) * 100) / 100 }; };
@@ -89,7 +90,7 @@ function analyzeCirc() {
     const pins = {};
     (LEGS[c.type] || []).forEach(([k, , lab]) => {
       const id = `C:${c.id}:${k}`, ps = pinsOf(id);
-      if (!H.get(hk(P[id].x, P[id].y)) && !state.wires.some(w => w.a === id || w.b === id)) { if (c.type !== "resistor" && !(c.type === "rgb" && "rgb".includes(k))) prob.push(`la pata ${lab} está en el aire: métela en un hueco de la protoboard o ponle un cable`); return; }
+      if (!H.get(hk(P[id].x, P[id].y)) && !state.wires.some(w => w.a === id || w.b === id)) { if (c.type !== "resistor" && !(c.type === "rgb" && "rgb".includes(k)) && !(c.type === "seg7" && k !== "gnd")) prob.push(`la pata ${lab} está en el aire: métela en un hueco de la protoboard o ponle un cable`); return; }
       if ((IO_LEGS[c.type] || []).includes(k)) { const io = ps.filter(p => ALL_PINS.includes(p)); if (io.length === 1) pins[k] = io[0]; else if (io.length > 1) prob.push(`la pata ${lab} está unida a dos pines a la vez (${io.join(" y ")})`); else if (c.type === "sonar") prob.push(`la pata ${lab} no llega a ningún pin`); }
       if (k === "sig") {
         const io = ps.filter(p => (COMPONENTS[c.type].pins === "analog" ? ANALOG : ALL_PINS).includes(p));
@@ -102,7 +103,8 @@ function analyzeCirc() {
       if (k === "vcc" && !ps.includes("5V") && !ps.includes("3V3")) prob.push(`la pata ${lab} no llega a 5V`);
     });
     if (c.type === "rgb" && !Object.keys(pins).length) prob.push("ninguna pata de color (R, G o B) llega a un pin del Arduino");
-    if (IO_LEGS[c.type]) { pin = pins.r || pins.g || pins.b || pins.trig || ""; c.pins = pins; }
+    if (c.type === "seg7" && !Object.keys(pins).length) prob.push("ninguna rayita (a a g) llega a un pin del Arduino");
+    if (IO_LEGS[c.type]) { pin = pins.r || pins.g || pins.b || pins.trig || pins.a || Object.values(pins)[0] || ""; c.pins = pins; }
     prob.push(...(joined[c.id] || []));
     c.pin = prob.length ? "" : pin; info[c.id] = prob;
     if (c.pin && c.type === "led" && [...before[c.id][0]].some(p => ALL_PINS.includes(p)) && before[c.id][1].has("GND")) warn[c.id] = "No tiene resistencia: en la vida real el LED se quemaría. Pon una resistencia entre el pin y la pata + del LED.";

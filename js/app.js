@@ -182,6 +182,13 @@ function compArt(c, cx, cy, interactive = true) {
       <path d="M${cx - 30} ${cy + 7} V${cy - 22} A30 30 0 0 1 ${cx + 30} ${cy - 22} V${cy + 7} Z" fill="${col}" opacity="${on ? 1 : .8}" stroke="${on ? "#fff" : "#0003"}" stroke-width="2"/>
       <text x="${cx}" y="${cy - 12}" font-size="14" text-anchor="middle" fill="#22313F" ${F}>RGB</text>`;
   }
+  if (c.type === "seg7") {
+    const p = c.pins || {}, on = k => !!state.pins[p[k]], col = k => on(k) ? "#FF3B3B" : "#3A2A2A";
+    return `<rect x="${cx - 70}" y="${cy - 88}" width="140" height="100" rx="10" fill="#1B1B1B" stroke="#000" stroke-width="2"/>
+      <rect x="${cx - 26}" y="${cy - 80}" width="52" height="9" rx="4" fill="${col("a")}"/><rect x="${cx - 26}" y="${cy - 42}" width="52" height="9" rx="4" fill="${col("g")}"/><rect x="${cx - 26}" y="${cy - 4}" width="52" height="9" rx="4" fill="${col("d")}"/>
+      <rect x="${cx + 28}" y="${cy - 76}" width="9" height="34" rx="4" fill="${col("b")}"/><rect x="${cx + 28}" y="${cy - 38}" width="9" height="34" rx="4" fill="${col("c")}"/>
+      <rect x="${cx - 37}" y="${cy - 76}" width="9" height="34" rx="4" fill="${col("f")}"/><rect x="${cx - 37}" y="${cy - 38}" width="9" height="34" rx="4" fill="${col("e")}"/>`;
+  }
   if (c.type === "sonar") {
     const d = state.light["d:" + c.id] ?? 100;
     return `<rect x="${cx - 48}" y="${cy - 34}" width="96" height="48" rx="6" fill="#2F6FD8" stroke="#1B4A9C" stroke-width="2"/>
@@ -523,6 +530,7 @@ function blockApi(env) {
     toneHz: (hz, p, s) => env.sound(p, noteName(+hz || 440), +hz || 440, +s || 0, true),
     tone: (n, p, s) => env.sound(p, n, NOTES[n], +s || 0, true),
     servo: async (p, d) => { await env.servoTo(p, +d || 0); await env.sleep(0.15); },
+    seg7: async (n, p) => { const mask = SEG_MASK[((Math.round(+n) || 0) % 10 + 10) % 10]; for (let k = 0; k < 7; k++) env.setPin(String(+p + k), (mask >> k) & 1); },
     rgb: async (r, g, b, col) => { const bits = RGB_BITS[col] || "000"; [r, g, b].forEach((p, k) => env.setPin(p, bits[k] === "1" ? 1 : 0)); }, dist: (t, e) => sonarDist(t),
     btn: p => env.pressed(p), dark: s => env.analog(s) < 400, light: s => env.analog(s),
     print: async x => env.print(fmt(x), true),
@@ -911,7 +919,7 @@ function tutGroups() {
   const T = k => [TOURS[k].name, () => startTour(k)];
   return [
     ["Plataforma", [T("board"), T("project"), T("sim"), T("connect"), T("wiring"), L("protoboard"), T("editMode")].filter(x => x[0] && x[0] !== "undefined")],
-    ["Componentes", ["led", "rgb", "resistor", "button", "switch", "buzzer", "motor", "servo", "ldr", "pot", "sonar"].map(k => L("comp_" + k, COMPONENTS[k].icon + " " + COMPONENTS[k].name))],
+    ["Componentes", ["led", "rgb", "resistor", "button", "switch", "buzzer", "motor", "servo", "ldr", "pot", "sonar", "seg7"].map(k => L("comp_" + k, COMPONENTS[k].icon + " " + COMPONENTS[k].name))],
     ["Código", [["Con bloques", null], ...["intro", "setup_loop", "ciclos", "condicionales", "sensores", "variables", "consola"].map(k => L(k)), ["En Arduino", null], ...["codigo", "tone", "if_codigo", "serial", "for", "analog", "random"].map(k => L(k)), ["Guía: de bloques a código", () => { if (editing()) setEditing(false); $("#codeHelp").click(); }]]],
   ];
 }

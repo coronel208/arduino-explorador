@@ -66,3 +66,5 @@
 - Cables: ruta automatica = la mas corta en angulo recto que no cruza la tarjeta; wireRoute ahora devuelve puntos de a hacia b (antes invertido y por eso los cables manuales daban vueltas). Cables manuales absurdamente largos vuelven a su ruta. Boton: se mantiene hundido solo mientras se sostiene el clic (el interruptor si cambia con cada clic).
 
 - Codigo: nombres para pines (const int LED = 13; y #define) soportados y explicados en la clase codigo. Menu Tutoriales: cerrarlo cierra tambien el submenu.
+
+- Display de 7 segmentos (seg7): 7 pines seguidos, bloque seg7_show, codigo con DIGITOS y mostrarDigito, tutorial comp_seg7. Sin reto de nivel que lo use (pinMap no soporta multi-pin).

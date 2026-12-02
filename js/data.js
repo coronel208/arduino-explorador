@@ -27,6 +27,7 @@ const COMPONENTS = {
   switch: { name: "Interruptor", icon: "🎛️", pins: "digital", photo: null, info: "Se queda en ENCENDIDO o APAGADO hasta que lo cambies. Cuando está encendido, el pin lee HIGH." },
   motor:  { name: "Motor", icon: "⚙️", pins: "digital", photo: null, info: "Gira cuando el pin le manda energía (HIGH) y se detiene cuando lo apagas (LOW)." },
   rgb:    { name: "LED RGB", icon: "🌈", pins: "multi", photo: null, info: "Un LED de 3 colores: rojo (R), verde (G) y azul (B). Mezclando los 3 se hacen todos los colores." },
+  seg7:   { name: "Display de 7 segmentos", icon: "🔢", pins: "multi", photo: null, info: "La pantallita de los relojes digitales: 7 rayitas que, prendiendo unas y otras, forman los números del 0 al 9." },
   sonar:  { name: "Sensor de distancia", icon: "📏", pins: "multi", photo: null, info: "Mide qué tan lejos está algo, en centímetros, mandando un sonido que no se oye (ultrasonido)." },
   pot:    { name: "Potenciómetro", icon: "🎚️", pins: "analog", photo: null, info: "Una perilla que giras para dar un número entre 0 y 1023. Va en los pines analógicos A0 a A5." },
   ldr:    { name: "Sensor de luz", icon: "☀️", pins: "analog", photo: "ldr", info: "Mide cuánta luz hay. Va en los pines analógicos A0 a A5." },
@@ -397,6 +398,7 @@ const COMP_HOWTO = {
   switch: "No tiene + ni −. Una pata va a un pin del Arduino y la otra a 5V (la fila roja +).",
   motor: "Tiene + y −. La pata + va a un pin del Arduino y la pata − a GND (la fila azul −).",
   rgb: "Tiene 4 patas: R, G y B van cada una a un pin del Arduino (con una resistencia cada una en la vida real) y la pata larga − va a GND.",
+  seg7: "Tiene 8 patas: a, b, c, d, e, f y g van a 7 pines SEGUIDOS del Arduino (por ejemplo 2, 3, 4, 5, 6, 7 y 8, en ese orden) y la pata − va a GND.",
   sonar: "Tiene 4 patas: 5V a la fila roja +, GND a la fila azul −, T (trig) a un pin y E (echo) a otro pin del Arduino.",
   pot: "Tiene 3 patas: la de un lado va a 5V, la del otro a GND y la del centro a un pin analógico (A0 a A5).",
   ldr: "No tiene + ni −. Una pata va a 5V y la otra a un pin analógico (A0 a A5).",
@@ -448,6 +450,12 @@ const LESSONS = {
     { art: "🌈", title: "Tres luces en una", text: "El LED RGB tiene adentro un LED rojo (R), uno verde (G) y uno azul (B). Si prendes dos o tres a la vez, se mezclan: rojo + verde = amarillo, los tres = blanco." },
     { art: "🔌", title: "Cómo se conecta", text: "Tiene 4 patas. R, G y B van cada una a un pin distinto del Arduino. La pata − va a GND (la fila azul −). No hace falta usar los 3 colores." },
     { art: "🧩", title: "En bloques y en código", text: "Usa el bloque «🌈 LED RGB … color …»: eliges los 3 pines y el color. En código, cada color es un digitalWrite.", block: ["🌈 LED RGB color amarillo", "#3FAE49"], code: "digitalWrite(9, HIGH);   // rojo\ndigitalWrite(10, HIGH);  // verde\ndigitalWrite(11, LOW);   // azul" },
+  ] },
+  comp_seg7: { name: "Componente: el display de 7 segmentos", steps: [
+    { art: "🔢", title: "Siete rayitas", text: "El display tiene 7 rayitas (LEDs) con forma de ocho: a, b, c, d, e, f y g. Prendiendo solo algunas se forman los números: para el 1 se prenden b y c; para el 8, todas." },
+    { art: "🔌", title: "Cómo se conecta", text: "Cada rayita necesita su propio pin. Conecta a, b, c, d, e, f y g a 7 pines SEGUIDOS (por ejemplo 2 al 8), en orden, y la pata − a GND (fila azul −)." },
+    { art: "🧩", title: "En bloques", text: "El bloque «🔢 mostrar … en display desde pin …» prende las rayitas correctas para ese número. Le dices el primer pin (el de la rayita a) y él usa los 7 siguientes.", block: ["🔢 mostrar 5 en display desde pin 2", "#3FAE49"], code: "mostrarDigito(5, 2);" },
+    { art: "⌨️", title: "En código", text: "Cada número es una lista de 7 prendidos/apagados que se guarda como un solo número (en hexadecimal). Una función recorre las 7 rayitas y las prende o apaga.", code: "const byte DIGITOS[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};\n\nvoid mostrarDigito(int n, int primerPin) {\n  for (int i = 0; i < 7; i++) {\n    digitalWrite(primerPin + i, (DIGITOS[n] >> i) & 1);\n  }\n}" },
   ] },
   comp_sonar: { name: "Componente: el sensor de distancia", steps: [
     { art: "📏", title: "Mide con sonido", text: "El sensor manda un sonido muy agudo que no oímos y espera el rebote. Mientras más tarda en volver, más lejos está lo que tiene enfrente." },

@@ -5,6 +5,7 @@ const PIN_OPTS = ALL_PINS.map(p => [p, p]);
 const ANALOG_OPTS = ANALOG.map(a => [a, a]);
 const pinField = { type: "field_dropdown", name: "PIN", options: PIN_OPTS };
 
+const SEG_MASK = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]; // rayitas a..g de cada dígito (bit 0 = a)
 const RGB_BITS = { rojo: "100", verde: "010", azul: "001", amarillo: "110", cian: "011", magenta: "101", blanco: "111", apagado: "000" };
 Blockly.defineBlocksWithJsonArray([
   { type: "arduino_setup", message0: "⚡ Al iniciar %1 %2", args0: [{ type: "input_dummy" }, { type: "input_statement", name: "DO" }], colour: COLORS.hat, tooltip: "Se hace una sola vez al empezar (setup)", deletable: false },
@@ -15,6 +16,7 @@ Blockly.defineBlocksWithJsonArray([
   { type: "play_tone", message0: "🎵 sonar %1 en pin %2 por %3 seg", args0: [{ type: "field_dropdown", name: "NOTE", options: NOTE_OPTS }, pinField, { type: "input_value", name: "SECS", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.sound },
   { type: "servo_move", message0: "🦾 mover servo pin %1 a %2 grados", args0: [pinField, { type: "input_value", name: "DEG", check: "Number" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.motion },
   { type: "rgb_color", message0: "🌈 LED RGB pines R %1 G %2 B %3 color %4", args0: [{ ...pinField, name: "R" }, { ...pinField, name: "G" }, { ...pinField, name: "B" }, { type: "field_dropdown", name: "COLOR", options: Object.keys(RGB_BITS).map(k => [k, k]) }], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.led },
+  { type: "seg7_show", message0: "🔢 mostrar %1 en display desde pin %2", args0: [{ type: "input_value", name: "NUM", check: "Number" }, pinField], inputsInline: true, previousStatement: null, nextStatement: null, colour: COLORS.led, tooltip: "Usa 7 pines seguidos: el que elijas y los 6 siguientes" },
   { type: "distance_cm", message0: "📏 distancia en cm (trig %1 eco %2)", args0: [{ ...pinField, name: "TRIG" }, { ...pinField, name: "ECHO" }], inputsInline: true, output: "Number", colour: COLORS.sensor },
   { type: "motor_on", message0: "⚙️ encender motor pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.motion },
   { type: "motor_off", message0: "⏹ apagar motor pin %1", args0: [pinField], previousStatement: null, nextStatement: null, colour: COLORS.motion },
@@ -36,7 +38,7 @@ const B = (type, more = {}) => ({ kind: "block", type, ...more });
 const BOOL = v => ({ shadow: { type: "logic_boolean", fields: { BOOL: v } } });
 // Cajas de bloques. En los retos solo se muestran las que ese reto necesita; en «Mis inventos», todas.
 const CATS = {
-  luces: cat("Luces", "luces", COLORS.led, [B("led_on", { fields: { PIN: "13" } }), B("led_off", { fields: { PIN: "13" } }), B("led_toggle", { fields: { PIN: "13" } }), B("rgb_color", { fields: { R: "9", G: "10", B: "11", COLOR: "amarillo" } }), B("led_set", { fields: { PIN: "13" }, inputs: { STATE: BOOL("TRUE") } })]),
+  luces: cat("Luces", "luces", COLORS.led, [B("led_on", { fields: { PIN: "13" } }), B("led_off", { fields: { PIN: "13" } }), B("led_toggle", { fields: { PIN: "13" } }), B("rgb_color", { fields: { R: "9", G: "10", B: "11", COLOR: "amarillo" } }), B("seg7_show", { fields: { PIN: "2" }, inputs: { NUM: N(5) } }), B("led_set", { fields: { PIN: "13" }, inputs: { STATE: BOOL("TRUE") } })]),
   esperar: cat("Esperar", "esperar", COLORS.wait, [B("wait_sec", { inputs: { SECS: N(1) } })]),
   sonido: cat("Sonido", "sonido", COLORS.sound, [B("play_tone", { fields: { PIN: "8" }, inputs: { SECS: N(0.5) } }), B("play_freq", { fields: { PIN: "8" }, inputs: { HZ: N(440), SECS: N(0.5) } })]),
   motor: cat("Motor", "motor", COLORS.motion, [B("servo_move", { fields: { PIN: "9" }, inputs: { DEG: N(90) } }), B("motor_on", { fields: { PIN: "6" } }), B("motor_off", { fields: { PIN: "6" } })]),
@@ -77,6 +79,7 @@ JSG.forBlock.led_off = b => `await api.off(${pin(b)});\n`;
 JSG.forBlock.wait_sec = b => `await api.wait((${v(b, "SECS")})${b.getFieldValue("UNIT") === "ms" ? " / 1000" : ""});\n`;
 JSG.forBlock.play_tone = b => `await api.tone(${JSON.stringify(b.getFieldValue("NOTE"))}, ${pin(b)}, ${v(b, "SECS")});\n`;
 JSG.forBlock.servo_move = b => `await api.servo(${pin(b)}, ${v(b, "DEG")});\n`;
+JSG.forBlock.seg7_show = b => `await api.seg7(${v(b, "NUM")}, ${pin(b)});\n`;
 JSG.forBlock.rgb_color = b => `await api.rgb(${["R", "G", "B"].map(n => JSON.stringify(b.getFieldValue(n))).join(", ")}, "${b.getFieldValue("COLOR")}");\n`;
 JSG.forBlock.distance_cm = b => [`api.dist(${JSON.stringify(b.getFieldValue("TRIG"))}, ${JSON.stringify(b.getFieldValue("ECHO"))})`, O.FUNCTION_CALL];
 JSG.forBlock.motor_on = b => `await api.on(${pin(b)});\n`;
@@ -108,7 +111,7 @@ function compileProgram(ws) {
 function arduinoCode(ws) {
   const varsList = ws.getAllVariables();
   const outs = new Set(), ins = new Set(), servos = new Set();
-  let serial = false, sonar = false;
+  let serial = false, sonar = false, seg7 = false;
   const name = b => ws.getVariableById(b.getFieldValue("VAR"))?.name || "x";
   const OPS = { EQ: "==", NEQ: "!=", LT: "<", LTE: "<=", GT: ">", GTE: ">=", ADD: "+", MINUS: "-", MULTIPLY: "*", DIVIDE: "/", POWER: "^", AND: "&&", OR: "||" };
   const ex = (b, inp) => { const c = b?.getInputTargetBlock(inp); return c ? expr(c) : "0"; };
@@ -137,6 +140,7 @@ function arduinoCode(ws) {
     const i = ind(n), sub = inp => stmts(b.getInputTargetBlock(inp), n + 1), p = b.getField("PIN") ? b.getFieldValue("PIN") : null;
     switch (b.type) {
       case "led_on": outs.add(p); return `${i}digitalWrite(${p}, HIGH);   // encender\n`;
+      case "seg7_show": { const p0 = +b.getFieldValue("PIN"); for (let k = 0; k < 7; k++) outs.add(String(p0 + k)); seg7 = true; return `${i}mostrarDigito(${ex(b, "NUM")}, ${p0});\n`; }
       case "rgb_color": { const pr = ["R", "G", "B"].map(n => b.getFieldValue(n)), bits = RGB_BITS[b.getFieldValue("COLOR")]; pr.forEach(x => outs.add(x)); return pr.map((x, k) => `${i}digitalWrite(${x}, ${bits[k] === "1" ? "HIGH" : "LOW"});   // ${"RGB"[k]}\n`).join(""); }
       case "motor_on": outs.add(p); return `${i}digitalWrite(${p}, HIGH);   // motor encendido\n`;
       case "motor_off": outs.add(p); return `${i}digitalWrite(${p}, LOW);    // motor apagado\n`;
@@ -169,6 +173,7 @@ function arduinoCode(ws) {
   const intOnly = id => ws.getAllBlocks(false).filter(b => (b.type === "variables_set" || b.type === "math_change") && b.getFieldValue("VAR") === id)
     .every(b => { const c = b.getInputTargetBlock(b.type === "math_change" ? "DELTA" : "VALUE"); return !c || c.type !== "math_number" || Number.isInteger(+c.getFieldValue("NUM")); });
   let head = servos.size ? `#include <Servo.h>\n${[...servos].map(p => `Servo servo${p};`).join("\n")}\n` : "";
+  if (seg7) head += "const byte DIGITOS[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};   // rayitas de cada número\n\nvoid mostrarDigito(int n, int primerPin) {\n  for (int i = 0; i < 7; i++) {\n    digitalWrite(primerPin + i, (DIGITOS[n] >> i) & 1);\n  }\n}\n\n";
   if (sonar) head += "long medirDistancia(int trig, int eco) {   // centímetros\n  digitalWrite(trig, LOW);\n  delayMicroseconds(2);\n  digitalWrite(trig, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(trig, LOW);\n  return pulseIn(eco, HIGH) * 0.034 / 2;\n}\n";
   if (varsList.length) head += varsList.map(x => `${intOnly(x.getId()) ? "int" : "float"} ${x.name} = 0;   // variable`).join("\n") + "\n";
   const modes = [...(serial ? ["  Serial.begin(9600);"] : []), ...[...outs].map(p => `  pinMode(${p}, OUTPUT);`), ...[...ins].map(p => `  pinMode(${p}, INPUT);`), ...[...servos].map(p => `  servo${p}.attach(${p});`)].join("\n");
