@@ -72,3 +72,5 @@
 - Marca: app renombrada Chispi Lab. Imagenes en img/chispi.webp (7 poses, recortes en FACES de app.js) e img/logo.webp (icono/logo, recorte en #brandLogo y favicon generado por canvas). say(msg, cara). Pendiente: usar logo horizontal en portada/compartir.
 
 - Hosting: sitio nuevo https://chispilab.web.app (target app). arduino-explorador.web.app (target old) solo redirige. Deploy: firebase deploy --only hosting. Falta anadir chispilab.web.app a dominios autorizados de Firebase Authentication.
+
+- Migracion de progreso: la pagina vieja (redirect/index.html) manda el localStorage a chispilab.web.app/#migrar=... y app.js lo une (estrellas, clases vistas, inventos). Cuando el usuario confirme que ya abrio el enlace viejo: firebase hosting:disable -s arduino-explorador. main es la rama predeterminada.

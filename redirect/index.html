@@ -1,1 +1,12 @@
-<!doctype html><meta charset="utf-8"><title>Chispi Lab</title><meta http-equiv="refresh" content="0;url=https://chispilab.web.app/"><a href="https://chispilab.web.app/">Chispi Lab se mudó aquí</a>
+<!doctype html>
+<meta charset="utf-8"><title>Chispi Lab</title>
+<p style="font-family:sans-serif">Llevando tu progreso a Chispi Lab… <a href="https://chispilab.web.app/">Si no pasa nada, toca aquí</a></p>
+<script>
+try {
+  var P = "arduinoKids4.", o = {}, i, k;
+  for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k.indexOf(P) === 0) o[k.slice(P.length)] = localStorage.getItem(k); }
+  var has = Object.keys(o).length > 0;
+  var b = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  location.replace("https://chispilab.web.app/" + (has ? "#migrar=" + b : ""));
+} catch (e) { location.replace("https://chispilab.web.app/"); }
+</script>

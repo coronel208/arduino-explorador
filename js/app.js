@@ -1,6 +1,23 @@
 // Chispi Lab — navegación, simulador, retos, estrellas, clases y tours
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+// Progreso que llega desde la dirección vieja (#migrar=…): se une con el de este navegador sin borrar nada
+(() => {
+  const m = location.hash.match(/^#migrar=([\w-]+)$/); if (!m) return;
+  try {
+    const P = "arduinoKids4.", old = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    const cur = k => { try { return JSON.parse(localStorage.getItem(P + k)); } catch { return null; } }, put = (k, v) => localStorage.setItem(P + k, JSON.stringify(v));
+    Object.entries(old).forEach(([k, raw]) => {
+      let v; try { v = JSON.parse(raw); } catch { return; }
+      const mine = cur(k);
+      if (mine === null || mine === undefined) return put(k, v);
+      if (k === "stars" || k === "solSeen") { const out = { ...mine }; Object.entries(v).forEach(([id, x]) => { if (typeof x === "object" && x) { const w = { ...x, ...(out[id] || {}) }; Object.keys(x).forEach(f => { if (x[f] === true) w[f] = true; }); out[id] = w; } else out[id] = out[id] ?? x; }); put(k, out); }
+      else if (k === "tours" && Array.isArray(v)) put(k, [...new Set([...mine, ...v])]);
+      else if (k === "inventos" && Array.isArray(v)) { const have = new Set(mine.map(x => JSON.stringify(x))); put(k, [...mine, ...v.filter(x => !have.has(JSON.stringify(x)))]); }
+    });
+  } catch {}
+  history.replaceState(null, "", location.pathname + "#/home");
+})();
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("arduinoKids4." + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("arduinoKids4." + k, JSON.stringify(v)); window.onStoreChange?.(); } catch {} },
