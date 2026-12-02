@@ -870,11 +870,35 @@ function setEditing(on) {
 }
 $("#editBtn").onclick = () => setEditing(!editing());
 $("#chispiX").onclick = () => $("#chispi").hidden = true;
+// Menú de tutoriales por secciones; cada sección abre sus clases en un panel al costado (a la izquierda si cabe)
+function tutGroups() {
+  const L = (k, n) => [n || LESSONS[k].name.replace("Clase: ", "").replace("Componente: ", ""), () => startTour("lesson:" + k)];
+  const T = k => [TOURS[k].name, () => startTour(k)];
+  return [
+    ["Plataforma", [T("board"), T("project"), T("sim"), T("connect"), T("wiring"), L("protoboard"), T("editMode")].filter(x => x[0] && x[0] !== "undefined")],
+    ["Componentes", ["led", "resistor", "button", "switch", "buzzer", "motor", "servo", "ldr", "pot"].map(k => L("comp_" + k, COMPONENTS[k].icon + " " + COMPONENTS[k].name))],
+    ["Código", [["Con bloques", null], ...["intro", "setup_loop", "ciclos", "condicionales", "sensores", "variables", "consola"].map(k => L(k)), ["En Arduino", null], ...["codigo", "tone", "if_codigo", "serial", "for", "analog", "random"].map(k => L(k)), ["Guía: de bloques a código", () => { if (editing()) setEditing(false); $("#codeHelp").click(); }]]],
+  ];
+}
 $("#tutBtn").onclick = e => {
-  const b = e.currentTarget.getBoundingClientRect(), t = k => () => { if (editing() && k === "wiring") {} startTour(k); };
-  const items = [...(wiringMode() ? [["Cómo conectar con cables", t("wiring")], ["La protoboard", t("lesson:protoboard")], ...["led", "resistor", "button", "switch", "buzzer", "motor", "servo", "ldr", "pot"].map(k => ["Componente: " + COMPONENTS[k].name, t("lesson:comp_" + k)])] : [["El tablero y los pines", t("board")]]),
-    ["El código (bloques y Arduino)", () => $("#codeHelp").click()], ["Repaso del laboratorio", t("sim")]];
-  ctxMenu(b.left, b.bottom + 4, items);
+  $("#tutMenu")?.remove(); if (e.currentTarget.dataset.open) { delete e.currentTarget.dataset.open; return; }
+  const bt = e.currentTarget, r = bt.getBoundingClientRect(), m = document.createElement("div"); m.id = "tutMenu"; bt.dataset.open = "1";
+  m.innerHTML = tutGroups().map(([n], i) => `<button data-g="${i}">${n}<span>▸</span></button>`).join("");
+  document.body.appendChild(m); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px"; m.style.top = r.bottom + 4 + "px";
+  let sub = null;
+  const open = i => {
+    sub?.remove(); const items = tutGroups()[i][1]; sub = document.createElement("div"); sub.className = "tut-sub";
+    sub.innerHTML = items.map(([n, fn], j) => fn ? `<button data-j="${j}">${n}</button>` : `<b>${n}</b>`).join("");
+    document.body.appendChild(sub); const mr = m.getBoundingClientRect(), w = sub.offsetWidth;
+    sub.style.left = (mr.left - w - 6 >= 8 ? mr.left - w - 6 : mr.right + 6) + "px"; sub.style.top = mr.top + "px";
+    $$("#tutMenu [data-g]").forEach(x => x.classList.toggle("on", +x.dataset.g === i));
+    sub.onclick = ev => { const x = ev.target.closest("[data-j]"); if (!x) return; close(); items[+x.dataset.j][1](); };
+  };
+  const close = () => { m.remove(); sub?.remove(); delete bt.dataset.open; };
+  m.onmouseover = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
+  m.onclick = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
+  open(0);
+  setTimeout(() => addEventListener("pointerdown", function h(ev) { if (ev.target.closest("#tutMenu,.tut-sub,#tutBtn")) return; close(); removeEventListener("pointerdown", h); }), 0);
 };
 $("#codeHelp").onclick = () => {
   if (editing()) setEditing(false);

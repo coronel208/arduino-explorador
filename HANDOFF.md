@@ -58,3 +58,5 @@
 - Nuevo: potenciometro (pot, bloque pot_level), girar piezas 45 grados (c.rot, tecla R / clic derecho), copiar/pegar/duplicar (Ctrl+C/V/D, clic derecho), deshacer/rehacer (Ctrl+Z/Y, hist en circuit.js), miniaturas reales en el panel de piezas. Arreglo: id duplicado helpBtn. Pendiente: LED RGB, display 7 seg, ultrasonido, motor y nivel 4.
 
 - Boton y interruptor: un clic activa, otro desactiva. Nuevos: interruptor (switch) y motor (blocks motor_on/off, switch_on, tutoriales). Supr/Retroceso borra la pieza seleccionada (deshacible). Sin contorno de seleccion en piezas. Sugerencias del editor oscuras, sin sugerir en comentarios.
+
+- Tutoriales: menu con secciones Plataforma / Componentes / Codigo (panel lateral a la izquierda). Clase if_codigo ahora explica digitalRead y analogRead.
