@@ -74,3 +74,5 @@
 - Hosting: sitio nuevo https://chispilab.web.app (target app). arduino-explorador.web.app (target old) solo redirige. Deploy: firebase deploy --only hosting. Falta anadir chispilab.web.app a dominios autorizados de Firebase Authentication.
 
 - Migracion de progreso: la pagina vieja (redirect/index.html) manda el localStorage a chispilab.web.app/#migrar=... y app.js lo une (estrellas, clases vistas, inventos). Cuando el usuario confirme que ya abrio el enlace viejo: firebase hosting:disable -s arduino-explorador. main es la rama predeterminada.
+
+- Encabezado sin subtitulo; el menu superior solo se esconde dentro del laboratorio (body.in-lab); aviso para recuperar progreso con Entrar si no hay estrellas ni sesion.

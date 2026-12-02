@@ -58,7 +58,7 @@
   };
   auth.onAuthStateChanged(async u => {
     user = u; paint();
-    if (!u) return;
+    if (!u) { if (!Object.keys(parse(localStorage.getItem(PREFIX + "stars")) || {}).length) setTimeout(() => window.toast?.("☁️ ¿Ya tenías progreso? Toca «Entrar» arriba y entra con la misma cuenta de Google para recuperarlo."), 1500); return; }
     syncing = true;
     try {
       const doc = await db.collection("users").doc(u.uid).get();

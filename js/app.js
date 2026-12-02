@@ -25,7 +25,7 @@ const store = {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2400); }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), Math.max(2400, m.length * 70)); }
 // Chispi: recortes de la hoja de imágenes (img/chispi.webp, 1376×768). [x, y, ancho, alto]
 const FACES = { neutral: [70, 40, 240, 300], feliz: [365, 40, 320, 300], pensando: [760, 40, 240, 300], sorprendido: [1030, 40, 310, 300], pista: [200, 395, 270, 310], triste: [580, 395, 230, 310], guino: [925, 395, 260, 310] };
 function faceHTML(name = "neutral", h = 56) { const [x, y, w, hh] = FACES[name] || FACES.neutral, k = h / hh; return `<span class="cface" style="width:${Math.round(w * k)}px;height:${h}px;background-size:${1376 * k}px ${768 * k}px;background-position:${-x * k}px ${-y * k}px"></span>`; }
@@ -63,7 +63,7 @@ function lockedMsg() {
 }
 function go(view, force) {
   if (view === "lab" && !labOpen() && !force) { if (state.view !== "home") go("home"); lockedMsg(); return; }
-  state.view = view;
+  state.view = view; document.body.classList.toggle("in-lab", view === "lab"); // el menú de arriba solo se puede esconder dentro del laboratorio
   if (location.hash !== "#/" + view) history.replaceState(null, "", "#/" + view);
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   $$(".nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === view));
