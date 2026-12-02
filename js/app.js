@@ -32,11 +32,15 @@ function faceHTML(name = "neutral", h = 56) { const [x, y, w, hh] = FACES[name] 
 function logoHTML(x, y, w, h, H) { const k = H / h; return `<span class="clogo" style="width:${Math.round(w * k)}px;height:${H}px;background-size:${1376 * k}px ${768 * k}px;background-position:${-x * k}px ${-y * k}px"></span>`; }
 function say(m, face = "neutral") { $("#chispiMsg").textContent = m; $("#chispiFace").innerHTML = faceHTML(face, 64); $("#chispi").hidden = false; }
 $("#chispiFace").innerHTML = faceHTML("neutral", 64); $("#pillFace").innerHTML = faceHTML("neutral", 22); $("#brandLogo").innerHTML = logoHTML(82, 203, 316, 316, 40);
-// el ícono de la pestaña sale del mismo logo (esquinas transparentes)
-(() => { const im = new Image(); im.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.drawImage(im, 82, 203, 316, 316, 0, 0, 64, 64);
-  const d = g.getImageData(0, 0, 64, 64), px = d.data, bg = [px[0], px[1], px[2]], seen = new Uint8Array(4096), q = [[0, 0], [63, 0], [0, 63], [63, 63]];
-  while (q.length) { const [x, y] = q.pop(); if (x < 0 || y < 0 || x > 63 || y > 63 || seen[y * 64 + x]) continue; seen[y * 64 + x] = 1; const i = (y * 64 + x) * 4; if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 40) continue; px[i + 3] = 0; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
-  g.putImageData(d, 0, 0); const l = $("#favicon"); l.type = "image/png"; l.href = c.toDataURL("image/png"); } catch {} }; im.src = "img/logo.webp"; })();
+// el logo y el ícono de la pestaña salen de la misma imagen, con las esquinas transparentes (sin fondo crema)
+(() => { const im = new Image(); im.onload = () => { try {
+  const cut = n => { const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"); g.drawImage(im, 82, 203, 316, 316, 0, 0, n, n);
+    const d = g.getImageData(0, 0, n, n), px = d.data, bg = [px[0], px[1], px[2]], seen = new Uint8Array(n * n), q = [[0, 0], [n - 1, 0], [0, n - 1], [n - 1, n - 1]];
+    while (q.length) { const [x, y] = q.pop(); if (x < 0 || y < 0 || x >= n || y >= n || seen[y * n + x]) continue; seen[y * n + x] = 1; const i = (y * n + x) * 4; if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 40) continue; px[i + 3] = 0; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+    g.putImageData(d, 0, 0); return c.toDataURL("image/png"); };
+  const l = $("#favicon"); l.type = "image/png"; l.href = cut(64);
+  $("#brandLogo").innerHTML = `<img src="${cut(96)}" alt="" width="44" height="44">`;
+} catch {} }; im.src = "img/logo.webp"; })();
 
 /* ---------- Progreso: estrellas ---------- */
 const stars = () => store.get("stars", {});
@@ -150,18 +154,26 @@ const PWM = ["3", "5", "6", "9", "10", "11"];
 const F = 'font-family="Nunito" font-weight="800"';
 
 function boardArt() {
-  let s = `<rect x="20" y="70" width="540" height="400" rx="26" fill="#0C8EA0" stroke="#086F7E" stroke-width="6"/>
-  <rect x="34" y="84" width="512" height="372" rx="18" fill="none" stroke="#ffffff22" stroke-width="2"/>
-  ${[[60, 108], [522, 108], [60, 432], [522, 432]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#E9EEF2"/><circle cx="${x}" cy="${y}" r="5" fill="#0C8EA0"/>`).join("")}
-  <rect x="4" y="132" width="104" height="86" rx="8" fill="#C9D0D8" stroke="#8E98A3" stroke-width="4"/><rect x="16" y="146" width="80" height="58" rx="4" fill="#A9B3BE"/><rect x="16" y="146" width="80" height="10" fill="#ffffff55"/>
-  <rect x="4" y="356" width="96" height="84" rx="12" fill="#2B2B2B"/><circle cx="56" cy="398" r="20" fill="#3d3d3d"/><circle cx="56" cy="398" r="7" fill="#999"/>
-  <rect x="118" y="92" width="36" height="36" rx="5" fill="#D8DDE2" stroke="#aab2bb" stroke-width="2"/><circle cx="136" cy="110" r="11" fill="#E24B4A" stroke="#a32d2d" stroke-width="2"/>
+  let s = `<defs>
+    <linearGradient id="pcbG" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#16AFC3"/><stop offset=".55" stop-color="#0C8EA0"/><stop offset="1" stop-color="#087789"/></linearGradient>
+    <linearGradient id="metalG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F8FA"/><stop offset=".45" stop-color="#C5CCD4"/><stop offset="1" stop-color="#8E98A3"/></linearGradient>
+    <linearGradient id="chipG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3A3A"/><stop offset="1" stop-color="#141414"/></linearGradient>
+    <radialGradient id="capG" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".6" stop-color="#2f2f2f"/><stop offset="1" stop-color="#1a1a1a"/></radialGradient>
+    <filter id="ardShadow" x="-10%" y="-10%" width="125%" height="130%"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#04323a" flood-opacity=".45"/></filter>
+  </defs>
+  <rect x="20" y="70" width="540" height="400" rx="26" fill="url(#pcbG)" stroke="#07606D" stroke-width="6" filter="url(#ardShadow)"/>
+  <rect x="34" y="84" width="512" height="372" rx="18" fill="none" stroke="#ffffff30" stroke-width="2" stroke-dasharray="3 6"/>
+  <g fill="none" stroke="#ffffff1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M108 175H150M196 183H236V232H300"/><path d="M226 275H250V336M196 207V250H160"/><path d="M140 128V150M154 128V160"/><path d="M500 262H528V318H470"/><path d="M300 300H250M330 300V326"/><circle cx="236" cy="232" r="3"/><circle cx="300" cy="232" r="3"/><circle cx="528" cy="318" r="3"/></g>
+  ${[[60, 108], [522, 108], [60, 432], [522, 432]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#F2F5F8" stroke="#B9C1C9" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="#075F6C"/><circle cx="${x - 4}" cy="${y - 4}" r="3" fill="#ffffff90"/>`).join("")}
+  <rect x="4" y="132" width="104" height="86" rx="8" fill="url(#metalG)" stroke="#7F8A96" stroke-width="3"/><rect x="18" y="148" width="76" height="54" rx="4" fill="#58636E"/><rect x="24" y="156" width="64" height="38" rx="3" fill="#2a3138"/><rect x="18" y="148" width="76" height="9" rx="4" fill="#ffffff44"/><rect x="4" y="132" width="104" height="10" rx="6" fill="#ffffff66"/>
+  <rect x="4" y="356" width="96" height="84" rx="12" fill="#262626" stroke="#111" stroke-width="2"/><rect x="8" y="360" width="88" height="14" rx="8" fill="#ffffff14"/><circle cx="56" cy="400" r="22" fill="#383838" stroke="#4a4a4a" stroke-width="2"/><circle cx="56" cy="400" r="9" fill="#8a8a8a"/><circle cx="53" cy="397" r="3" fill="#ffffffaa"/>
+  <rect x="118" y="92" width="36" height="36" rx="6" fill="url(#metalG)" stroke="#8E98A3" stroke-width="2"/><circle cx="136" cy="110" r="12" fill="#E24B4A" stroke="#a32d2d" stroke-width="2"/><circle cx="132" cy="106" r="4" fill="#ffffff88"/>
   <text x="136" y="144" font-size="10" fill="#fff" text-anchor="middle" ${F}>RESET</text>
-  <rect x="150" y="160" width="46" height="46" rx="5" fill="#1E1E1E"/>${Array.from({ length: 5 }, (_, i) => `<rect x="${155 + i * 8}" y="155" width="4" height="5" fill="#B8BEC6"/><rect x="${155 + i * 8}" y="206" width="4" height="5" fill="#B8BEC6"/>`).join("")}
-  <rect x="160" y="262" width="66" height="24" rx="12" fill="#DCE2E8" stroke="#9aa3ad" stroke-width="2"/><text x="193" y="279" font-size="11" fill="#5f6b76" text-anchor="middle" ${F}>16.000</text>
-  ${[[120, 312], [120, 358]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="19" fill="#3a3a3a"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#5a5a5a" stroke-width="2"/><path d="M${x - 8} ${y - 8}l16 16M${x + 8} ${y - 8}l-16 16" stroke="#6a6a6a" stroke-width="2"/>`).join("")}
-  <rect x="250" y="336" width="250" height="62" rx="6" fill="#1E1E1E"/>${Array.from({ length: 14 }, (_, i) => `<rect x="${258 + i * 17.3}" y="327" width="7" height="10" rx="1" fill="#B8BEC6"/><rect x="${258 + i * 17.3}" y="397" width="7" height="10" rx="1" fill="#B8BEC6"/>`).join("")}
-  <path d="M250 358 a9 9 0 0 1 0 18" fill="#3a3a3a"/><text x="380" y="373" font-size="15" fill="#8a8a8a" text-anchor="middle" font-family="monospace">ATMEGA328P</text>
+  <rect x="150" y="160" width="46" height="46" rx="5" fill="url(#chipG)"/><circle cx="160" cy="170" r="2.5" fill="#ffffff55"/>${Array.from({ length: 5 }, (_, i) => `<rect x="${155 + i * 8}" y="155" width="4" height="5" fill="#C9CFD6"/><rect x="${155 + i * 8}" y="206" width="4" height="5" fill="#C9CFD6"/>`).join("")}
+  <rect x="160" y="262" width="66" height="24" rx="12" fill="url(#metalG)" stroke="#8a939d" stroke-width="2"/><text x="193" y="279" font-size="11" fill="#4f5a65" text-anchor="middle" ${F}>16.000</text>
+  ${[[120, 312], [120, 358]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="19" fill="url(#capG)" stroke="#111" stroke-width="2"/><circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#ffffff22" stroke-width="2"/><path d="M${x - 8} ${y - 8}l16 16M${x + 8} ${y - 8}l-16 16" stroke="#7a7a7a" stroke-width="2"/><path d="M${x - 17} ${y - 5}a18 18 0 0 0 0 10z" fill="#d8d8d8"/>`).join("")}
+  <rect x="250" y="336" width="250" height="62" rx="6" fill="url(#chipG)" stroke="#000" stroke-width="1.5"/><rect x="254" y="340" width="242" height="8" rx="3" fill="#ffffff12"/>${Array.from({ length: 14 }, (_, i) => `<rect x="${258 + i * 17.3}" y="327" width="7" height="10" rx="1" fill="#C9CFD6"/><rect x="${258 + i * 17.3}" y="397" width="7" height="10" rx="1" fill="#C9CFD6"/>`).join("")}
+  <path d="M250 358 a9 9 0 0 1 0 18" fill="#4a4a4a"/><text x="380" y="373" font-size="15" fill="#9a9a9a" text-anchor="middle" font-family="monospace">ATMEGA328P</text>
   <g stroke="#fff" stroke-width="7" fill="none"><ellipse cx="318" cy="215" rx="28" ry="19"/><ellipse cx="370" cy="215" rx="28" ry="19"/></g>
   <path d="M306 215h14M366 215h10M371 210v10" stroke="#fff" stroke-width="4"/>
   <rect x="418" y="190" width="104" height="50" rx="25" fill="none" stroke="#fff" stroke-width="4"/><text x="470" y="227" font-size="34" fill="#fff" text-anchor="middle" font-style="italic" ${F}>UNO</text>
@@ -662,7 +674,7 @@ function setMode(m) {
   $$(".mode-switch button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
   initEditors();
   if (m === "experiments") openMission(store.get("lastMission", "blink"));
-  else openInvento(store.get("draftInvento", null) || newInvento());
+  else { const d = store.get("draftInvento", null); if (d) openInvento(d); else startNewInvento(); }
 }
 $$(".mode-switch button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function resetSim() { stop(); state.servo = {}; state.light = {}; state.pressed = {}; $("#consoleOut").textContent = ""; }
@@ -709,7 +721,7 @@ function renderLabbar() {
     $("#labActions").innerHTML = `<button class="btn go sm" id="saveInv">💾 Guardar</button><details class="more"><summary class="btn ghost sm">☰ Más</summary><div class="menu"><button class="btn ghost sm" id="newInv">➕ Nuevo invento</button>
       <button class="btn ghost sm" id="expInv">⬇ Exportar archivo</button><label class="btn ghost sm">⬆ Importar archivo<input type="file" id="impInv" accept=".json" hidden></label><button class="btn ghost sm" id="delInv">🗑️ Eliminar</button></div></details>`;
     $("#saveInv").onclick = () => { saveCurrent(); const l = store.get("inventos", []).filter(z => z.id !== state.invento.id); l.unshift(clone(state.invento)); store.set("inventos", l); renderLabbar(); toast("Invento guardado 💾"); };
-    $("#newInv").onclick = () => openInvento(newInvento());
+    $("#newInv").onclick = startNewInvento;
     $("#expInv").onclick = () => { saveCurrent(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state.invento, null, 2)], { type: "application/json" })); a.download = (state.invento.name || "invento").replace(/\s+/g, "_") + ".json"; a.click(); };
     $("#impInv").onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(d.comps)) throw 0; d.id = "inv" + Date.now(); openInvento(d); toast("Invento importado 🎉"); } catch { toast("Ese archivo no es un invento válido"); } };
     $("#delInv").onclick = () => modal("🗑️ ¿Eliminar este invento?", "<p class='big-p'>Se borrará de tus inventos guardados.</p>", [["Eliminar", "stop", () => { store.set("inventos", store.get("inventos", []).filter(z => z.id !== state.invento.id)); openInvento(newInvento()); }]]);
@@ -763,6 +775,12 @@ function missionCard(x, then) {
     <div class="need-box g"><b>⭐ Para ganar la estrella:</b><ul>${goldList(x).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
     <div class="need-box b"><b>💙 Estrella azul (reto extra):</b> ${x.extraText}<br><small>Primero gana la ⭐, luego haz el extra y vuelve a tocar ✅ Comprobar.</small></div></div>
     <p>Tú decides cómo hacerlo 💪. Si te equivocas varias veces al comprobar, Chispi te dará una pista 🔎.</p></div>`, [["¡Vamos! 🚀", "go", then]]);
+}
+// al crear un invento nuevo, el niño elige cómo programar (se puede cambiar después con el selector del editor)
+function startNewInvento() {
+  openInvento(newInvento());
+  modal("🎨 ¿Cómo quieres programar tu invento?", `<div class="pick-editor"><button data-pick="blocks"><b>🧩 Bloques</b><small>Arrastras piezas como un juego. Ideal para empezar.</small></button><button data-pick="code"><b>⌨️ Código</b><small>Escribes como los programadores de Arduino.</small></button></div><p class="hint">Después puedes cambiar cuando quieras con el selector de arriba del editor.</p>`, []);
+  $("#mBody").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; $("#modal").hidden = true; setEditor(b.dataset.pick); saveCurrent(); };
 }
 const newInvento = () => ({ id: "inv" + Date.now(), name: "Mi invento", comps: [], program: program(), code: "void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n", editor: "blocks" });
 function openInvento(v) {

@@ -76,3 +76,8 @@
 - Migracion de progreso: la pagina vieja (redirect/index.html) manda el localStorage a chispilab.web.app/#migrar=... y app.js lo une (estrellas, clases vistas, inventos). Cuando el usuario confirme que ya abrio el enlace viejo: firebase hosting:disable -s arduino-explorador. main es la rama predeterminada.
 
 - Encabezado sin subtitulo; el menu superior solo se esconde dentro del laboratorio (body.in-lab); aviso para recuperar progreso con Entrar si no hay estrellas ni sesion.
+
+## Rama claude/logo-modo-tarjeta (sin commit ni merge)
+- Logo del encabezado y favicon salen de img/logo.webp con las esquinas transparentes (canvas, relleno desde las esquinas); .logo ya no tiene caja crema y usa un contorno blanco para verse sobre el verde.
+- Mis inventos: al crear uno nuevo (startNewInvento) aparece «¿Cómo quieres programar?» con Bloques o Código; el selector del editor sigue para cambiar después.
+- boardArt (app.js): tarjeta Arduino con degradados, sombra, trazos de circuito, USB/jack metálicos, chip y capacitores con volumen. Coordenadas de pines sin cambios.
