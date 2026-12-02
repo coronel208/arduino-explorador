@@ -52,3 +52,5 @@
 - Editor de código: modo "text/x-arduino" (comandos válidos como pinMode/digitalWrite en cyan, mal escritos sin color) y autocompletado con show-hint (al escribir o Ctrl+Espacio).
 
 - Modo editar: panel de Piezas a la derecha (#parts, arrastrar y soltar, incluye protoboard; bbAt.off=true = sin protoboard, clic derecho la quita). Consola oculta en editar. Botón "Explicar el código" (#codeHelp). Tour wiring actualizado.
+
+- UI: zoom a la izquierda, Chispi flotante y cerrable dentro del tablero, menu "Tutoriales" junto a Parar (sin barra inferior). Varias protoboards: bbAt.list=[{id,x,y}] (id 0 usa huecos "H:", otras "H<id>:"). Pendiente: mas componentes y nivel 4.

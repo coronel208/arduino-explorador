@@ -87,13 +87,13 @@
       <div class="controls">
         <button class="btn go" id="runBtn">▶ Empezar</button>
         <button class="btn stop" id="stopBtn" disabled>■ Parar</button>
+        <button class="btn ghost sm" id="helpBtn">Tutoriales ▾</button>
         <label class="speed" title="Velocidad">🐢<input type="range" id="speed" min="0.25" max="3" step="0.25" value="1">🐇<b id="speedVal">x1</b></label>
         <button class="btn yellow sm" id="editBtn">✏️ Editar circuito</button><button class="btn ghost sm" id="codeShow">⌨️ Cerrar código</button>
       </div>
-      <div class="board-wrap"><div id="parts" aria-label="Piezas"></div><svg id="board" viewBox="0 0 1000 560" aria-label="Tarjeta Arduino UNO y componentes"></svg><div class="zoom-ctl"><button id="zIn" title="Acercar">＋</button><button id="zOut" title="Alejar">－</button><button id="zFit" title="Ver todo">⤢</button></div></div>
+      <div class="board-wrap"><div id="parts" aria-label="Piezas"></div><div class="chispi" id="chispi"><div class="bot">🤖</div><p id="chispiMsg">¡Hola! Soy Chispi.</p><button id="chispiX" title="Cerrar" aria-label="Cerrar">✕</button></div><svg id="board" viewBox="0 0 1000 560" aria-label="Tarjeta Arduino UNO y componentes"></svg><div class="zoom-ctl"><button id="zIn" title="Acercar">＋</button><button id="zOut" title="Alejar">－</button><button id="zFit" title="Ver todo">⤢</button></div></div>
       <div class="free-tools" id="freeTools"></div>
       <div class="console" id="console"><div class="console-head">🖥️ Consola (Monitor Serie) <button id="clearConsole" title="Limpiar">🧹</button></div><pre id="consoleOut"></pre></div>
-      <div class="chispi"><div class="bot">🤖</div><p id="chispiMsg">¡Hola! Soy Chispi.</p></div>
     </div>
   </div>
 </section>

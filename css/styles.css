@@ -301,3 +301,7 @@ body.wiring.editing #parts{display:flex}
 .part.ghost{position:fixed;z-index:9999;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 6px 18px #0004}
 body.editing .console{display:none}
 .cm-atom{color:#FFB86B!important}
+/* ---------- Chispi flotante y zoom a la izquierda ---------- */
+.board-wrap .chispi{position:absolute;left:64px;bottom:10px;max-width:55%;z-index:5;box-shadow:0 4px 14px #0002}.chispi[hidden]{display:none}
+.chispi button{border:0;background:none;font-size:16px;font-weight:900;color:var(--muted);cursor:pointer;margin-left:4px}
+.zoom-ctl{right:auto;left:10px}

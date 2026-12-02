@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2400); }
-function say(m) { $("#chispiMsg").textContent = m; }
+function say(m) { $("#chispiMsg").textContent = m; $("#chispi").hidden = false; }
 
 /* ---------- Progreso: estrellas ---------- */
 const stars = () => store.get("stars", {});
@@ -841,6 +841,13 @@ function setEditing(on) {
   if (on && $("#tour").hidden && !toursDone().includes("editMode")) startTour("editMode");
 }
 $("#editBtn").onclick = () => setEditing(!editing());
+$("#chispiX").onclick = () => $("#chispi").hidden = true;
+$("#helpBtn").onclick = e => {
+  const b = e.currentTarget.getBoundingClientRect(), t = k => () => { if (editing() && k === "wiring") {} startTour(k); };
+  const items = [...(wiringMode() ? [["Cómo conectar con cables", t("wiring")], ["La protoboard", t("lesson:protoboard")], ...["led", "resistor", "button", "buzzer", "servo", "ldr"].map(k => ["Componente: " + COMPONENTS[k].name, t("lesson:comp_" + k)])] : [["El tablero y los pines", t("board")]]),
+    ["El código (bloques y Arduino)", () => $("#codeHelp").click()], ["Repaso del laboratorio", t("sim")]];
+  ctxMenu(b.left, b.bottom + 4, items);
+};
 $("#codeHelp").onclick = () => {
   if (editing()) setEditing(false);
   if (state.editor === "code") return startTour("editor");
