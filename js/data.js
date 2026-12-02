@@ -421,7 +421,7 @@ const LESSONS = {
   ] },
   comp_button: { name: "Componente: el botón", steps: [
     { art: "🔘", title: "El botón no tiene lado", text: "El botón no tiene + ni −: lo puedes poner de cualquier lado. Al presionarlo, une sus dos patas y deja pasar la electricidad." },
-    { art: "🔌", title: "Cómo se conecta", text: "Una pata va a un pin del Arduino (por ejemplo el 2) y la otra a 5V (la fila roja +). Un clic lo presiona y otro clic lo suelta. Presionado, el pin recibe 5V y lee ENCENDIDO (HIGH)." },
+    { art: "🔌", title: "Cómo se conecta", text: "Una pata va a un pin del Arduino (por ejemplo el 2) y la otra a 5V (la fila roja +). En el dibujo, mantén el clic hundido para presionarlo. Presionado, el pin recibe 5V y lee ENCENDIDO (HIGH)." },
     { art: "🛡️", title: "En la vida real", text: "Los botones reales tienen 4 patas, unidas de a dos. Y del pin a GND se pone una resistencia de 10 kΩ para que, sin presionar, lea APAGADO (LOW)." },
   ] },
   comp_servo: { name: "Componente: el servo", steps: [

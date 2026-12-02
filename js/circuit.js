@@ -170,8 +170,33 @@ function legsArt(c) {
 // y cada cable usa su propio carril (k) para no quedar encima de otro. off = ajuste a mano (arrastrando el cable)
 const BOARD = { x0: 0, y0: 62, x1: 578, y1: 478 };
 const inBoard = p => p.x > BOARD.x0 && p.x < BOARD.x1 && p.y > BOARD.y0 && p.y < BOARD.y1;
-function wireRoute(a, b, k, off = 0, offX = 0) {
-  if (inBoard(b) && !inBoard(a)) [a, b] = [b, a];
+// Ruta automática: de todas las rutas en ángulo recto posibles se elige la más corta que no atraviesa la tarjeta
+// (así los cables no dan vueltas innecesarias). Siempre empieza en a y termina en b.
+const plen = pts => pts.slice(1).reduce((n, p, j) => n + Math.abs(p.x - pts[j].x) + Math.abs(p.y - pts[j].y), 0);
+function wireRoute(a0, b0, k, off = 0, offX = 0) {
+  const sw = inBoard(b0) && !inBoard(a0), a = sw ? b0 : a0, b = sw ? a0 : b0, lane = ((k % 4) - 1.5) * 5;
+  const clean = pts => pts.filter((p, i) => !i || Math.abs(p.x - pts[i - 1].x) + Math.abs(p.y - pts[i - 1].y) > .5).filter((p, i, r) => !i || i === r.length - 1 || !((r[i - 1].x === p.x && p.x === r[i + 1].x) || (r[i - 1].y === p.y && p.y === r[i + 1].y)));
+  const inside = p => p.x > BOARD.x0 + 2 && p.x < BOARD.x1 - 2 && p.y > BOARD.y0 + 2 && p.y < BOARD.y1 - 2;
+  const cost = pts => {
+    let c = plen(pts) + 25 * (pts.length - 2);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const u = pts[i], v = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(v.x - u.x, v.y - u.y) / 6)); let inn = 0;
+      for (let j = 1; j < n; j++) if (inside({ x: u.x + (v.x - u.x) * j / n, y: u.y + (v.y - u.y) * j / n })) inn++;
+      if (inn && !((i === 0 && inBoard(a)) || (i === pts.length - 2 && inBoard(b)))) return Infinity; // cruza la tarjeta
+      c += inn * 6 * 2; // salir de la tarjeta por el camino más corto
+    }
+    return c;
+  };
+  const L = (k % 10) * 9, xr = BOARD.x1 + 14 + L, xl = BOARD.x0 - 14 - L, yT = BOARD.y0 - 14 - L, yB = BOARD.y1 + 14 + L;
+  const cands = [routeBase(a, b, k, off, offX)];
+  [a.x, b.x, (a.x + b.x) / 2 + lane, xr, xl].forEach(x => cands.push([a, { x, y: a.y }, { x, y: b.y }, b]));
+  [a.y, b.y, (a.y + b.y) / 2 + lane, yT, yB].forEach(y => cands.push([a, { x: a.x, y }, { x: b.x, y }, b]));
+  let best = null, bc = Infinity;
+  cands.map(clean).forEach(p => { const c = cost(p); if (c < bc) { bc = c; best = p; } });
+  best = best || clean(cands[0]);
+  return sw ? best.slice().reverse() : best;
+}
+function routeBase(a, b, k, off = 0, offX = 0) {
   const L = (k % 10) * 9, xr = Math.max(BOARD.x1 + 6, BOARD.x1 + 14 + L + offX), top = p => p.y < 280;
   const yT = BOARD.y0 - 14 - L + off, yB = BOARD.y1 + 14 + L + off;
   let pts;
@@ -197,6 +222,7 @@ function drawWires() {
   const P = state.circ.P, ed = editing();
   let s = state.wires.map((w, i) => {
     const a = P[w.a], b = P[w.b]; if (!a || !b) return "";
+    if (w.pts && !(wdrag && wdrag.o === w) && plen(manualPts(a, b, w)) > 2.5 * plen(wireRoute(a, b, i)) + 80) { delete w.pts; delete w.v0; delete w.v1; }
     const pts = w.pts ? manualPts(a, b, w) : wireRoute(a, b, i, w.off || 0, w.offX || 0), d = ptsPath(pts), on = selWire === i; wirePts[i] = pts;
     return `<g data-w="${i}" class="wire${on ? " sel" : ""}"><path d="${d}" fill="none" stroke="${on ? "#3B7DD8" : "#0004"}" stroke-width="${on ? 12 : 8.5}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${w.color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><circle cx="${a.x}" cy="${a.y}" r="4.5" fill="${w.color}" stroke="#fff" stroke-width="1.5"/><circle cx="${b.x}" cy="${b.y}" r="4.5" fill="${w.color}" stroke="#fff" stroke-width="1.5"/></g>`;

@@ -318,10 +318,17 @@ $("#board").addEventListener("pointerdown", e => {
     if (c) { potDrag = { key: sonar ? "d:" + c.id : c.pin, max: sonar ? 200 : 1023, x0: c.x - 50 }; setPot(e); e.preventDefault(); return; } }
 });
 addEventListener("pointermove", e => { if (potDrag) setPot(e); });
-addEventListener("pointerup", () => { potDrag = null; });
+addEventListener("pointerup", () => {
+  potDrag = null;
+  const held = Object.keys(state.pressed).filter(k => state.pressed[k] && !state.comps.some(c => c.type === "switch" && c.pin === k));
+  if (held.length) { held.forEach(k => delete state.pressed[k]); drawDyn(); }
+});
 $("#board").addEventListener("pointerdown", e => {
   const p = e.target.closest("[data-press]"), l = e.target.closest("[data-light]");
-  if (p) { state.pressed[p.dataset.press] = !state.pressed[p.dataset.press]; drawDyn(); } // un clic lo cierra y otro clic lo abre
+  if (p) { // el botón se mantiene hundido solo mientras lo sostienes; el interruptor cambia con cada clic
+    const k = p.dataset.press, isSwitch = state.comps.some(c => c.type === "switch" && c.pin === k);
+    state.pressed[k] = isSwitch ? !state.pressed[k] : true; drawDyn();
+  }
   if (l) { const k = l.dataset.light; state.light[k] = (state.light[k] ?? 900) < 400 ? 900 : 150; drawDyn(); }
 });
 
