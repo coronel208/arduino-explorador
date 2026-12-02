@@ -81,3 +81,5 @@
 - Logo del encabezado y favicon salen de img/logo.webp con las esquinas transparentes (canvas, relleno desde las esquinas); .logo ya no tiene caja crema y usa un contorno blanco para verse sobre el verde.
 - Mis inventos: al crear uno nuevo (startNewInvento) aparece «¿Cómo quieres programar?» con Bloques o Código; el selector del editor sigue para cambiar después.
 - boardArt (app.js): tarjeta Arduino con degradados, sombra, trazos de circuito, USB/jack metálicos, chip y capacitores con volumen. Coordenadas de pines sin cambios.
+- Tutoriales más explícitos (tours sim, project, connect, wiring, editor, editMode y CAT_INTRO): bloques dibujados con forma de pieza (`blockPic`, `.pz`), imágenes de arrastrar (`drag`, `stack`, `pic:"workspace"` en data.js, `tourPic` en app.js), línea «🧭 cómo se usa» (`how`) en cada caja nueva.
+- Paso «Comprobar» del tutorial: la ventana de resultados ya no se oscurece y su botón Cerrar se resalta (el paso solo avanza al cerrarla).

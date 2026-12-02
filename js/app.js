@@ -135,7 +135,7 @@ function renderGuide() {
     ? `<button class="replay-item" data-replay="${k}"><span>${ic}</span>${esc(name)}<small>▶ Repetir</small></button>`
     : `<button class="replay-item locked" disabled><span>🔒</span>${esc(name)}<small>Aún no la ves</small></button>`).join("");
   $("#guideList").innerHTML = CODE_GUIDE.map(g => `<article class="guide-card"><h3>${g.icon} ${g.title}</h3><p>${g.text}</p>
-    <div class="equiv">${g.block ? `<div class="fake-block" style="background:${g.block[1]}">${esc(g.block[0])}</div><span class="eq">=</span>` : ""}<pre class="code">${hl(g.code)}</pre></div></article>`).join("");
+    <div class="equiv">${g.block ? `${blockPic(g.block[0], g.block[1])}<span class="eq">=</span>` : ""}<pre class="code">${hl(g.code)}</pre></div></article>`).join("");
 }
 $("#replayList").addEventListener("click", e => { const k = e.target.closest("[data-replay]")?.dataset.replay; if (k) startTour(k); });
 function hl(code) {
@@ -842,8 +842,8 @@ const WAITS = {
   compOnBB: () => !!state.circ && state.comps.some(c => (LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(legPos(c, dx).x, legPos(c, dx).y)))),
 };
 const waitFast = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return b.getFieldValue("UNIT") === "ms" ? n <= 250 : n <= 0.25; };
-const WAIT_MSG = { fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar, mira tus resultados y cierra la ventana",
-  stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar, mira tu 💙 y cierra la ventana",
+const WAIT_MSG = { fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar, lee los resultados y toca «Cerrar» en la ventana",
+  stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar, mira tu 💙 y toca «Cerrar» en la ventana",
   hasBuzzer8: "Conecta un zumbador", hasLed12: "Conecta un LED", isEditing: "Toca «✏️ Editar circuito»", hasBB: "Arrastra la protoboard del panel de Piezas", compAdded: "Arrastra un componente del panel de Piezas", compOnBB: "Arrastra el componente hasta la protoboard",
   wireMade: "Toca un hueco o un pin, y luego otro lugar para unirlos", compWorks: "Conecta las patas hasta que arriba diga el pin (sin ⚠)" };
 const tour = { key: null, i: 0, seen: new Set(), timer: null, poll: null };
@@ -859,6 +859,18 @@ function missionIntros(x) {
   return q.filter(k => tourDef(k) && !toursDone().includes(k));
 }
 function runQueue(q) { if (!$("#tour").hidden || !q.length) return; tour.queue = q.slice(1); startTour(q[0]); }
+// Dibujos de bloques con forma de pieza de rompecabezas (muesca arriba, diente abajo) para los tutoriales
+function fieldize(t) { return esc(t).replace(/(&quot;[^&]*?&quot;|\b\d+(?:\.\d+)?\b|\b(?:segundos|milisegundos|Do agudo|Do|Re|Mi|Fa|Sol|La|Si)\b)/g, '<span class="fld">$1</span>'); }
+function blockPic(label, color, cls = "") { return `<div class="pz ${cls}" style="--c:${color}">${fieldize(label)}</div>`; }
+function cblock(head, inner) { return `<div class="cb"><div class="cb-h">${head}</div><div class="cb-in">${inner}</div></div>`; }
+const LOOP_HEAD = "🔁 Repetir siempre", SETUP_HEAD = "⚡ Al iniciar";
+function tourPic(s) {
+  if (s.drag) { const d = s.drag, ghost = blockPic(d.add[0], d.add[1], "ghost");
+    return `<div class="dragpic"><div class="dp-lbl">1️⃣ Busca este bloque en la caja «${esc(d.box)}»:</div>${blockPic(d.add[0], d.add[1])}<div class="dp-arrow">⬇ 2️⃣ Arrástralo y suéltalo ${d.have ? "justo debajo" : "adentro"} ⬇</div>${cblock(LOOP_HEAD, (d.have || []).map(b => blockPic(b[0], b[1])).join("") + ghost)}</div>`; }
+  if (s.stack) return `<div class="dragpic"><div class="dp-lbl">${esc(s.stackTitle || "Así se ve:")}</div>${cblock(LOOP_HEAD, s.stack.map(b => blockPic(b[0], b[1])).join(""))}</div>`;
+  if (s.pic === "workspace") return `<div class="dragpic wsp"><div class="ws-col">${cblock(SETUP_HEAD, '<span class="ws-note">Se hace UNA vez, al empezar</span>')}</div><div class="ws-col">${cblock(LOOP_HEAD, '<span class="ws-note">Se repite sin parar</span>')}</div></div>`;
+  return "";
+}
 function startTour(key) {
   const t = tourDef(key); if (!t) return; stop();
   if (t.view) go(t.view, true);
@@ -876,10 +888,11 @@ function renderTour() {
   clearInterval(tour.timer); clearInterval(tour.poll);
   $("#tour").classList.toggle("blocking", !s.wait);
   $("#tourPop").classList.toggle("big", !el);
+  $("#tourPop").classList.toggle("has-pic", !!tourPic(s));
   $("#tourArt").innerHTML = s.photo ? `<img src="${PHOTOS[s.photo].src}" alt="">` : (!s.art || s.art === "🤖" ? faceHTML("feliz", 110) : s.art);
   $("#tourStep").textContent = `${t.name} · ${tour.i + 1} de ${t.steps.length}`;
   $("#tourTitle").textContent = s.title;
-  $("#tourText").innerHTML = esc(s.text) + (s.block || s.code ? `<div class="equiv small">${s.block ? `<div class="fake-block" style="background:${s.block[1]}">${esc(s.block[0])}</div>${s.code ? '<span class="eq">=</span>' : ""}` : ""}${s.code ? `<pre class="code">${hl(s.code)}</pre>` : ""}</div>` : "") + (s.wait ? `<div class="tour-wait">👉 ${WAIT_MSG[s.wait]}</div>` : "");
+  $("#tourText").innerHTML = esc(s.text) + (s.how ? `<div class="tour-how">🧭 ${esc(s.how)}</div>` : "") + tourPic(s) + (s.block || s.code ? `<div class="equiv small">${s.block ? blockPic(s.block[0], s.block[1]) + `${s.code ? '<span class="eq">=</span>' : ""}` : ""}${s.code ? `<pre class="code">${hl(s.code)}</pre>` : ""}</div>` : "") + (s.wait ? `<div class="tour-wait">👉 ${WAIT_MSG[s.wait]}</div>` : "");
   $("#tourDots").innerHTML = t.steps.map((_, k) => `<span class="${k === tour.i ? "on" : tour.seen.has(k) ? "seen" : ""}"></span>`).join("");
   $("#tourPrev").style.visibility = tour.i ? "visible" : "hidden";
   if (el) { if (state.view !== "lab") el.scrollIntoView({ block: "center" }); if (s.target.startsWith(".hotspot")) renderArduino(el.dataset.part); }
@@ -907,6 +920,7 @@ function renderTour() {
 function placeTour() {
   if ($("#tour").hidden) return;
   const s = tourDef(tour.key).steps[tour.i], el = targetEl(s), pop = $("#tourPop"), spot = $("#tourSpot");
+  spot.classList.toggle("nodim", ["checkedOk", "blueBlink"].includes(s.wait) && !$("#modal").hidden);
   if (!el) { spot.classList.add("none"); pop.style.left = (innerWidth - pop.offsetWidth) / 2 + "px"; pop.style.top = Math.max(12, (innerHeight - pop.offsetHeight) / 2) + "px"; return; }
   const r = el.getBoundingClientRect(), pad = 8; spot.classList.remove("none");
   Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
@@ -991,7 +1005,7 @@ $("#tutBtn").onclick = e => {
 $("#codeHelp").onclick = () => {
   if (editing()) setEditing(false);
   if (state.editor === "code") return startTour("editor");
-  modal("📘 El código", `<div class="guide">${CODE_GUIDE.map(g => `<article class="guide-card"><h3>${g.icon} ${g.title}</h3><p>${g.text}</p><div class="equiv">${g.block ? `<div class="fake-block" style="background:${g.block[1]}">${esc(g.block[0])}</div><span class="eq">=</span>` : ""}<pre class="code">${hl(g.code)}</pre></div></article>`).join("")}</div>`);
+  modal("📘 El código", `<div class="guide">${CODE_GUIDE.map(g => `<article class="guide-card"><h3>${g.icon} ${g.title}</h3><p>${g.text}</p><div class="equiv">${g.block ? `${blockPic(g.block[0], g.block[1])}<span class="eq">=</span>` : ""}<pre class="code">${hl(g.code)}</pre></div></article>`).join("")}</div>`);
 };
 $("#codeShow").onclick = () => { const c = document.body.classList.toggle("code-closed"); $("#codeShow").textContent = c ? "⌨️ Abrir código" : "⌨️ Cerrar código"; setTimeout(() => { refreshEditors(); placeTour(); }, 60); };
 function setTopHidden(h) { document.body.classList.toggle("top-hidden", h); $("#topToggle").textContent = h ? "⬇ Menú" : "⬆ Menú"; store.set("topHidden", h); setTimeout(() => { refreshEditors(); placeTour(); }, 50); }
