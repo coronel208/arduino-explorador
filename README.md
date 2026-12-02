@@ -1,4 +1,4 @@
-# Arduino Explorador
+# Chispi Lab
 Simulador web de Arduino UNO para niños de 4° de Primaria: programación por bloques, 8 misiones guiadas, modo "Mis inventos" y tutorial inicial obligatorio.
 
 Sin dependencias ni build: abre con cualquier servidor estático (`npx http-server`).

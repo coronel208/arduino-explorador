@@ -15,7 +15,7 @@ img{max-width:100%}
   background:var(--teal);color:#fff;padding:0 18px;border-bottom:5px solid var(--teal-d)}
 .brand{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;text-align:left}
 .brand b{display:block;font-family:"Baloo 2";font-size:24px;line-height:1}.brand small{opacity:.85}
-.logo{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--teal);display:grid;place-items:center;font-size:34px;font-weight:800}
+.logo{width:46px;height:46px;border-radius:14px;background:#FFF8EC;display:grid;place-items:center;overflow:hidden;box-shadow:0 2px 0 #0003}
 .nav{display:flex;gap:6px;align-items:center}
 .nav button{border:0;border-radius:999px;padding:9px 15px;font-size:15px;font-weight:800;background:#ffffff26;color:#fff}
 .nav button.on{background:var(--yellow);color:var(--ink);box-shadow:0 4px 0 #d9a21c}
@@ -329,3 +329,7 @@ body.editing .console{display:none}
 .hint-doc{margin-left:auto;color:#6B7680;font-size:12.5px;padding-left:12px}
 .CodeMirror-hints .CodeMirror-hint-active{background:#E4F0FF!important;color:#22313F!important;box-shadow:inset 3px 0 0 #3B7DD8}
 .CodeMirror-hints .CodeMirror-hint{color:#22313F}
+/* ---------- Chispi (mascota) y logo: recortes de las hojas de imágenes ---------- */
+.cface{display:inline-block;flex:none;background-image:url(../img/chispi.webp);background-repeat:no-repeat;mix-blend-mode:multiply}
+.clogo{display:inline-block;flex:none;background-image:url(../img/logo.webp);background-repeat:no-repeat;mix-blend-mode:multiply}
+.bot{display:grid;place-items:center;line-height:0}.pill .cface{vertical-align:middle}

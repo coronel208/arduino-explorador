@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arduino Explorador</title>
+<title>Chispi Lab</title>
+<link rel="icon" id="favicon" href="img/logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <header class="topbar">
-  <button class="brand" data-go="home"><span class="logo">∞</span><span><b>Arduino Explorador</b><small>Laboratorio de 4° de Primaria</small></span></button>
+  <button class="brand" data-go="home"><span class="logo" id="brandLogo"></span><span><b>Chispi Lab</b><small>Laboratorio de 4° de Primaria</small></span></button>
   <nav class="nav">
     <button data-go="home">🏠 Inicio</button>
     <button data-go="arduino">🔌 La tarjeta</button>
@@ -25,7 +26,7 @@
 <section class="view" id="view-home">
   <div class="hero">
     <div class="hero-text">
-      <span class="pill">🤖 Con Chispi, tu guía</span>
+      <span class="pill"><span id="pillFace"></span> Con Chispi, tu guía</span>
       <h1>¡Aprende a programar una tarjeta <span>Arduino</span> de verdad!</h1>
       <p>Enciende luces, haz música y mueve motores usando bloques de colores. Sigue los pasos en orden y conviértete en inventor.</p>
       <div class="progress"><div class="bar"><i id="homeBar"></i></div><span id="homeProg"></span></div>
@@ -91,7 +92,7 @@
         <label class="speed" title="Velocidad">🐢<input type="range" id="speed" min="0.25" max="3" step="0.25" value="1">🐇<b id="speedVal">x1</b></label>
         <button class="btn yellow sm" id="editBtn">✏️ Editar circuito</button><button class="btn ghost sm" id="codeShow">⌨️ Cerrar código</button>
       </div>
-      <div class="board-wrap"><div id="parts" aria-label="Piezas"></div><div class="chispi" id="chispi"><div class="bot">🤖</div><p id="chispiMsg">¡Hola! Soy Chispi.</p><button id="chispiX" title="Cerrar" aria-label="Cerrar">✕</button></div><svg id="board" viewBox="0 0 1000 560" aria-label="Tarjeta Arduino UNO y componentes"></svg><div class="zoom-ctl"><button id="zIn" title="Acercar">＋</button><button id="zOut" title="Alejar">－</button><button id="zFit" title="Ver todo">⤢</button></div></div>
+      <div class="board-wrap"><div id="parts" aria-label="Piezas"></div><div class="chispi" id="chispi"><div class="bot" id="chispiFace"></div><p id="chispiMsg">¡Hola! Soy Chispi.</p><button id="chispiX" title="Cerrar" aria-label="Cerrar">✕</button></div><svg id="board" viewBox="0 0 1000 560" aria-label="Tarjeta Arduino UNO y componentes"></svg><div class="zoom-ctl"><button id="zIn" title="Acercar">＋</button><button id="zOut" title="Alejar">－</button><button id="zFit" title="Ver todo">⤢</button></div></div>
       <div class="free-tools" id="freeTools"></div>
       <div class="console" id="console"><div class="console-head">🖥️ Consola (Monitor Serie) <button id="clearConsole" title="Limpiar">🧹</button></div><pre id="consoleOut"></pre></div>
     </div>

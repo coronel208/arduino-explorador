@@ -1,4 +1,4 @@
-// Arduino Explorador — navegación, simulador, retos, estrellas, clases y tours
+// Chispi Lab — navegación, simulador, retos, estrellas, clases y tours
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const store = {
@@ -9,7 +9,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2400); }
-function say(m) { $("#chispiMsg").textContent = m; $("#chispi").hidden = false; }
+// Chispi: recortes de la hoja de imágenes (img/chispi.webp, 1376×768). [x, y, ancho, alto]
+const FACES = { neutral: [70, 40, 240, 300], feliz: [365, 40, 320, 300], pensando: [760, 40, 240, 300], sorprendido: [1030, 40, 310, 300], pista: [200, 395, 270, 310], triste: [580, 395, 230, 310], guino: [925, 395, 260, 310] };
+function faceHTML(name = "neutral", h = 56) { const [x, y, w, hh] = FACES[name] || FACES.neutral, k = h / hh; return `<span class="cface" style="width:${Math.round(w * k)}px;height:${h}px;background-size:${1376 * k}px ${768 * k}px;background-position:${-x * k}px ${-y * k}px"></span>`; }
+function logoHTML(x, y, w, h, H) { const k = H / h; return `<span class="clogo" style="width:${Math.round(w * k)}px;height:${H}px;background-size:${1376 * k}px ${768 * k}px;background-position:${-x * k}px ${-y * k}px"></span>`; }
+function say(m, face = "neutral") { $("#chispiMsg").textContent = m; $("#chispiFace").innerHTML = faceHTML(face, 64); $("#chispi").hidden = false; }
+$("#chispiFace").innerHTML = faceHTML("neutral", 64); $("#pillFace").innerHTML = faceHTML("neutral", 22); $("#brandLogo").innerHTML = logoHTML(82, 203, 316, 316, 40);
+// el ícono de la pestaña sale del mismo logo (esquinas transparentes)
+(() => { const im = new Image(); im.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.drawImage(im, 82, 203, 316, 316, 0, 0, 64, 64);
+  const d = g.getImageData(0, 0, 64, 64), px = d.data, bg = [px[0], px[1], px[2]], seen = new Uint8Array(4096), q = [[0, 0], [63, 0], [0, 63], [63, 63]];
+  while (q.length) { const [x, y] = q.pop(); if (x < 0 || y < 0 || x > 63 || y > 63 || seen[y * 64 + x]) continue; seen[y * 64 + x] = 1; const i = (y * 64 + x) * 4; if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 40) continue; px[i + 3] = 0; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+  g.putImageData(d, 0, 0); const l = $("#favicon"); l.type = "image/png"; l.href = c.toDataURL("image/png"); } catch {} }; im.src = "img/logo.webp"; })();
 
 /* ---------- Progreso: estrellas ---------- */
 const stars = () => store.get("stars", {});
@@ -570,12 +580,12 @@ $("#clearConsole").onclick = () => { $("#consoleOut").textContent = ""; consoleL
 async function run() {
   let r;
   try { r = buildRunner(); } catch (e) { return modal("🐞 Hay un error en el código", `<p class="big-p">${esc(e.message)}</p>`); }
-  if (r.empty) return say("Tu programa está vacío. ¡Agrega órdenes primero! 🧩");
+  if (r.empty) return say("Tu programa está vacío. ¡Agrega órdenes primero! 🧩", "pista");
   stop(); const tok = ++state.token; state.running = true; state.ranOnce = true; setRunButtons();
   $("#consoleOut").textContent = ""; consoleLine = "";
-  say(state.mode === "free" ? "¡Tu invento está funcionando! ⚡" : "¡Funcionando! Cuando termines, toca ✅ Comprobar.");
+  say(state.mode === "free" ? "¡Tu invento está funcionando! ⚡" : "¡Funcionando! Cuando termines, toca ✅ Comprobar.", "feliz");
   try { await r.run(liveEnv(tok)); }
-  catch (err) { if (err !== STOP) { console.error(err); say("Ups, algo no funcionó. Revisa que no falte nada en tu programa 🔧"); } }
+  catch (err) { if (err !== STOP) { console.error(err); say("Ups, algo no funcionó. Revisa que no falte nada en tu programa 🔧", "triste"); } }
   if (tok === state.token) stop();
 }
 function stop() {
@@ -585,7 +595,7 @@ function stop() {
 }
 function setRunButtons() { $("#runBtn").disabled = state.running; $("#stopBtn").disabled = !state.running; }
 $("#runBtn").onclick = run;
-$("#stopBtn").onclick = () => { stop(); say("Programa detenido. Cambia lo que quieras y vuelve a empezar."); };
+$("#stopBtn").onclick = () => { stop(); say("Programa detenido. Cambia lo que quieras y vuelve a empezar.", "pensando"); };
 $("#speed").oninput = e => { state.speed = +e.target.value; $("#speedVal").textContent = "x" + state.speed; };
 
 /* ---------- Comprobar ---------- */
@@ -622,7 +632,7 @@ async function checkMission() {
     ${clue ? `<div class="clue">🔎 <b>Chispi encontró dónde está el problema:</b><br>${clue}</div>` : ""}
     <ul class="result">${res.map(([good, msg, hint]) => `<li class="${good ? "ok" : "bad"}">${good ? "✅" : "❌"} ${msg}${good ? "" : `<small>💡 ${hint}</small>`}</li>`).join("")}
     ${all ? `<li class="${ex ? "blue" : "extra"}">${ex ? "💙" : "⬜"} <b>Reto extra:</b> ${toKid(x.extraText)}${ex ? "<small>¡Ganaste la estrella azul!</small>" : "<small>Hazlo y vuelve a comprobar para ganar la 💙</small>"}</li>` : ""}</ul>`;
-  if (sol) say("Funciona, pero viste la solución 👀. Empieza de nuevo con 🔄 y hazlo tú para ganar las estrellas.");
+  if (sol) say("Funciona, pero viste la solución 👀. Empieza de nuevo con 🔄 y hazlo tú para ganar las estrellas.", "guino");
   else say(all ? (ex ? "¡Increíble! ⭐ + 💙 ¡Coleccionaste las dos estrellas!" : "¡Reto cumplido! ⭐ ¿Te animas al reto extra por la 💙?") : `Vas bien: ${ok} de ${res.length}. Lee las pistas 💡.`);
   renderLabbar();
   const next = EXPERIMENTS[EXPERIMENTS.indexOf(x) + 1];
@@ -655,7 +665,7 @@ function openMission(id, fresh, quiet) {
   else loadBlocks(fresh ? program() : store.get("prog." + x.id, program()));
   $("#console").hidden = !showConsole();
   renderLabbar(); renderCompTools(); drawStatic();
-  say(`${x.icon} ${x.title}. Toca 🎯 Reto para recordar qué tiene que lograr tu programa.`);
+  say(`${x.icon} ${x.title}. Toca 🎯 Reto para recordar qué tiene que lograr tu programa.`, "pista");
   if (!quiet) { const q = missionIntros(x); setTimeout(() => gold(x.id) ? runQueue(q) : missionCard(x, () => runQueue(q)), 250); }
 }
 function renderLabbar() {
@@ -745,7 +755,7 @@ function openInvento(v) {
   ws.updateToolbox(TOOLBOX); loadBlocks(state.invento.program); loadCode(state.invento.code);
   $("#console").hidden = false;
   renderLabbar(); renderCompTools(); drawStatic(); saveCurrent();
-  say("¡Modo inventor! Conecta componentes y crea lo que imagines 🎨");
+  say("¡Modo inventor! Conecta componentes y crea lo que imagines 🎨", "sorprendido");
 }
 function renderCompTools() {
   if (wiringMode()) return renderWireTools();
@@ -831,7 +841,7 @@ function renderTour() {
   clearInterval(tour.timer); clearInterval(tour.poll);
   $("#tour").classList.toggle("blocking", !s.wait);
   $("#tourPop").classList.toggle("big", !el);
-  $("#tourArt").innerHTML = s.photo ? `<img src="${PHOTOS[s.photo].src}" alt="">` : (s.art || "🤖");
+  $("#tourArt").innerHTML = s.photo ? `<img src="${PHOTOS[s.photo].src}" alt="">` : (!s.art || s.art === "🤖" ? faceHTML("feliz", 110) : s.art);
   $("#tourStep").textContent = `${t.name} · ${tour.i + 1} de ${t.steps.length}`;
   $("#tourTitle").textContent = s.title;
   $("#tourText").innerHTML = esc(s.text) + (s.block || s.code ? `<div class="equiv small">${s.block ? `<div class="fake-block" style="background:${s.block[1]}">${esc(s.block[0])}</div>${s.code ? '<span class="eq">=</span>' : ""}` : ""}${s.code ? `<pre class="code">${hl(s.code)}</pre>` : ""}</div>` : "") + (s.wait ? `<div class="tour-wait">👉 ${WAIT_MSG[s.wait]}</div>` : "");
@@ -882,7 +892,7 @@ $("#tourNext").onclick = () => {
   const d = toursDone(); [tour.key, ...(t.marks || [])].forEach(k => { if (!d.includes(k)) d.push(k); }); store.set("tours", d);
   const rest = tour.queue || []; tour.queue = [];
   if (rest.length) return setTimeout(() => runQueue(rest), 200);
-  if (!STEPS.includes(tour.key) && tour.key !== "welcome") { say("¡Listo! Ahora a practicar 💪"); return; }
+  if (!STEPS.includes(tour.key) && tour.key !== "welcome") { say("¡Listo! Ahora a practicar 💪", "feliz"); return; }
   toast(`¡Completaste: ${t.name}! ✅`);
   if (STEPS.includes(tour.key)) {
     const nk = nextStep();
