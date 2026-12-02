@@ -546,7 +546,7 @@ const TOURS = {
   ] },
   editMode: { name: "Ver y editar", steps: [
     { target: "#board", title: "✏️ Modo editar", text: "Aquí armas tu circuito, como un inventor. Arrastra los componentes (y la protoboard) para ponerlos donde quieras." },
-    { target: "#helpBtn", title: "Tutoriales", text: "Aquí vuelves a ver las clases de cables, protoboard y componentes. Para quitar una pieza o un cable, clic derecho sobre él." },
+    { target: "#tutBtn", title: "Tutoriales", text: "Aquí vuelves a ver las clases de cables, protoboard y componentes. Para quitar una pieza o un cable, clic derecho sobre él." },
     { target: "#codeShow", title: "⌨️ El código, a un lado", text: "Tu programa queda a la derecha. Ciérralo para tener más espacio y ábrelo cuando lo necesites." },
     { target: "#editBtn", title: "✅ Listo", text: "Cuando termines, toca «✅ Listo» para volver a la vista normal: ahí solo miras el circuito y programas." },
   ] },

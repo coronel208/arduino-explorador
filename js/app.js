@@ -842,7 +842,7 @@ function setEditing(on) {
 }
 $("#editBtn").onclick = () => setEditing(!editing());
 $("#chispiX").onclick = () => $("#chispi").hidden = true;
-$("#helpBtn").onclick = e => {
+$("#tutBtn").onclick = e => {
   const b = e.currentTarget.getBoundingClientRect(), t = k => () => { if (editing() && k === "wiring") {} startTour(k); };
   const items = [...(wiringMode() ? [["Cómo conectar con cables", t("wiring")], ["La protoboard", t("lesson:protoboard")], ...["led", "resistor", "button", "buzzer", "servo", "ldr"].map(k => ["Componente: " + COMPONENTS[k].name, t("lesson:comp_" + k)])] : [["El tablero y los pines", t("board")]]),
     ["El código (bloques y Arduino)", () => $("#codeHelp").click()], ["Repaso del laboratorio", t("sim")]];
