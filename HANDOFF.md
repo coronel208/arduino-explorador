@@ -64,3 +64,5 @@
 - Nivel 5 (Inventor de verdad): ventilador, motor_luz, perilla, dos_luces, arranque. Componentes nuevos: LED RGB (rgb) y sensor de distancia (sonar) con c.pins (IO_LEGS), bloques rgb_color/distance_cm, pulseIn simulado. Sugerencias de codigo con icono y explicacion. Falta: display de 7 segmentos.
 
 - Cables: ruta automatica = la mas corta en angulo recto que no cruza la tarjeta; wireRoute ahora devuelve puntos de a hacia b (antes invertido y por eso los cables manuales daban vueltas). Cables manuales absurdamente largos vuelven a su ruta. Boton: se mantiene hundido solo mientras se sostiene el clic (el interruptor si cambia con cada clic).
+
+- Codigo: nombres para pines (const int LED = 13; y #define) soportados y explicados en la clase codigo. Menu Tutoriales: cerrarlo cierra tambien el submenu.

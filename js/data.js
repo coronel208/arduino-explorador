@@ -521,6 +521,7 @@ const LESSONS = {
     { art: "⌨️", title: "Ya no más bloques", text: "Los programadores escriben el código con el teclado. ¡Todo lo que hiciste con bloques se puede escribir así!" },
     { art: "🏗️", title: "La estructura", text: "Todo programa Arduino tiene dos partes: setup() y loop(). Lo de setup va entre { } una vez; lo de loop, siempre.", code: "void setup() {\n}\n\nvoid loop() {\n}" },
     { art: "✏️", title: "Las órdenes", text: "Cada orden termina con punto y coma ;. Así el Arduino sabe dónde acaba.", code: "pinMode(13, OUTPUT);\ndigitalWrite(13, HIGH);\ndelay(1000);" },
+    { art: "🏷️", title: "Ponle nombre a tus pines (si quieres)", text: "En vez de escribir el número cada vez, puedes darle un nombre al pin, arriba de todo. No es obligatorio: sirve para que el código se lea mejor y, si cambias el LED de pin, solo cambias un lugar.", code: "const int LED = 13;      // el nombre LED vale 13\n#define ZUMBADOR 8   // otra forma de hacer lo mismo\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(ZUMBADOR, OUTPUT);\n}" },
     { art: "🐞", title: "Si hay un error", text: "Si falta un ; o una llave }, el Arduino no entiende. Chispi te avisará. ¡Equivocarse es parte de programar!" },
   ] },
   tone: { name: "Clase: Sonidos con tone()", steps: [

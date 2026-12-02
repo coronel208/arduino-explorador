@@ -905,6 +905,7 @@ function setEditing(on) {
 $("#editBtn").onclick = () => setEditing(!editing());
 $("#chispiX").onclick = () => $("#chispi").hidden = true;
 // Menú de tutoriales por secciones; cada sección abre sus clases en un panel al costado (a la izquierda si cabe)
+let tutClose = null;
 function tutGroups() {
   const L = (k, n) => [n || LESSONS[k].name.replace("Clase: ", "").replace("Componente: ", ""), () => startTour("lesson:" + k)];
   const T = k => [TOURS[k].name, () => startTour(k)];
@@ -915,7 +916,7 @@ function tutGroups() {
   ];
 }
 $("#tutBtn").onclick = e => {
-  $("#tutMenu")?.remove(); if (e.currentTarget.dataset.open) { delete e.currentTarget.dataset.open; return; }
+  if (e.currentTarget.dataset.open) { tutClose?.(); return; }
   const bt = e.currentTarget, r = bt.getBoundingClientRect(), m = document.createElement("div"); m.id = "tutMenu"; bt.dataset.open = "1";
   m.innerHTML = tutGroups().map(([n], i) => `<button data-g="${i}">${n}<span>▸</span></button>`).join("");
   document.body.appendChild(m); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px"; m.style.top = r.bottom + 4 + "px";
@@ -928,7 +929,7 @@ $("#tutBtn").onclick = e => {
     $$("#tutMenu [data-g]").forEach(x => x.classList.toggle("on", +x.dataset.g === i));
     sub.onclick = ev => { const x = ev.target.closest("[data-j]"); if (!x) return; close(); items[+x.dataset.j][1](); };
   };
-  const close = () => { m.remove(); sub?.remove(); delete bt.dataset.open; };
+  const close = tutClose = () => { m.remove(); sub?.remove(); delete bt.dataset.open; tutClose = null; };
   m.onmouseover = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
   m.onclick = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
 

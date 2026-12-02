@@ -188,6 +188,7 @@ function transpileArduino(src) {
   const strings = [];
   s = s.replace(/"(?:[^"\\]|\\.)*"/g, m => { strings.push(m); return `__STR${strings.length - 1}__`; });
   s = s.replace(/#include\s*<[^>]*>/g, "");
+  s = s.replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+(.+)$/gm, "const $1 = $2;"); // #define NOMBRE valor
   s = s.replace(/\bServo\s+(\w+)\s*;/g, "let $1 = api.newServo();");
   const fns = [];
   s = s.replace(/\b(?:void|int|float|long|bool|boolean|byte|double)\s+(\w+)\s*\(([^)]*)\)\s*\{/g, (m, n, args) => { fns.push(n); return `async function ${n}(${args.replace(/\b(?:const|unsigned|int|float|long|bool|boolean|byte|double|String|char)\s+/g, "")}) {`; });
