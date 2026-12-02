@@ -70,3 +70,5 @@
 - Display de 7 segmentos (seg7): 7 pines seguidos, bloque seg7_show, codigo con DIGITOS y mostrarDigito, tutorial comp_seg7. Sin reto de nivel que lo use (pinMap no soporta multi-pin).
 
 - Marca: app renombrada Chispi Lab. Imagenes en img/chispi.webp (7 poses, recortes en FACES de app.js) e img/logo.webp (icono/logo, recorte en #brandLogo y favicon generado por canvas). say(msg, cara). Pendiente: usar logo horizontal en portada/compartir.
+
+- Hosting: sitio nuevo https://chispilab.web.app (target app). arduino-explorador.web.app (target old) solo redirige. Deploy: firebase deploy --only hosting. Falta anadir chispilab.web.app a dominios autorizados de Firebase Authentication.

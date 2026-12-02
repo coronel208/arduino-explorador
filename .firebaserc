@@ -1,3 +1,18 @@
 {
-  "projects": { "default": "arduino-explorador" }
+  "projects": {
+    "default": "arduino-explorador"
+  },
+  "targets": {
+    "arduino-explorador": {
+      "hosting": {
+        "app": [
+          "chispilab"
+        ],
+        "old": [
+          "arduino-explorador"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
