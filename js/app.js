@@ -833,17 +833,17 @@ const WAITS = {
   hasWait1: () => { const l = loopBlocks(), i = l.findIndex(b => b.type === "led_on"); return i >= 0 && l[i + 1]?.type === "wait_sec"; },
   hasOff: () => loopBlocks().some(b => b.type === "led_off" && b.getFieldValue("PIN") === "13"),
   blinkDone: () => loopBlocks().map(b => b.type).join() === "led_on,wait_sec,led_off,wait_sec",
-  running: () => state.running, checkedOk: () => state.lastCheckOk === "blink" && $("#modal").hidden,
+  running: () => state.running, checkedOk: () => state.lastCheckOk === "blink", modalClosed: () => $("#modal").hidden,
   fast1: () => loopBlocks().filter(b => b.type === "wait_sec").some(waitFast),
   fast2: () => { const w = loopBlocks().filter(b => b.type === "wait_sec"); return w.length >= 2 && w.every(waitFast); },
-  stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink") && $("#modal").hidden,
+  stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink"),
   hasBuzzer8: () => state.comps.some(c => c.type === "buzzer"), hasLed12: () => state.comps.some(c => c.type === "led"),
   isEditing: () => editing(), hasBB: () => bbOn(), compAdded: () => state.comps.length > 0, wireMade: () => (state.wires || []).length > 0, compWorks: () => state.comps.some(c => c.pin),
   compOnBB: () => !!state.circ && state.comps.some(c => (LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(legPos(c, dx).x, legPos(c, dx).y)))),
 };
 const waitFast = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return b.getFieldValue("UNIT") === "ms" ? n <= 250 : n <= 0.25; };
-const WAIT_MSG = { fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar, lee los resultados y toca «Cerrar» en la ventana",
-  stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar, mira tu 💙 y toca «Cerrar» en la ventana",
+const WAIT_MSG = { modalClosed: "Lee los resultados y toca «Cerrar»", fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar",
+  stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar",
   hasBuzzer8: "Conecta un zumbador", hasLed12: "Conecta un LED", isEditing: "Toca «✏️ Editar circuito»", hasBB: "Arrastra la protoboard del panel de Piezas", compAdded: "Arrastra un componente del panel de Piezas", compOnBB: "Arrastra el componente hasta la protoboard",
   wireMade: "Toca un hueco o un pin, y luego otro lugar para unirlos", compWorks: "Conecta las patas hasta que arriba diga el pin (sin ⚠)" };
 const tour = { key: null, i: 0, seen: new Set(), timer: null, poll: null };
@@ -868,6 +868,7 @@ function tourPic(s) {
   if (s.drag) { const d = s.drag, ghost = blockPic(d.add[0], d.add[1], "ghost");
     return `<div class="dragpic"><div class="dp-lbl">1️⃣ Busca este bloque en la caja «${esc(d.box)}»:</div>${blockPic(d.add[0], d.add[1])}<div class="dp-arrow">⬇ 2️⃣ Arrástralo y suéltalo ${d.have ? "justo debajo" : "adentro"} ⬇</div>${cblock(LOOP_HEAD, (d.have || []).map(b => blockPic(b[0], b[1])).join("") + ghost)}</div>`; }
   if (s.stack) return `<div class="dragpic"><div class="dp-lbl">${esc(s.stackTitle || "Así se ve:")}</div>${cblock(LOOP_HEAD, s.stack.map(b => blockPic(b[0], b[1])).join(""))}</div>`;
+  if (s.pic === "stars") return `<div class="dragpic"><div class="starrow"><span>⭐</span><div><b>Estrella dorada</b><small>Completas el reto</small></div></div><div class="starrow"><span>💙</span><div><b>Estrella azul</b><small>Haces el reto extra: que el LED parpadee súper rápido</small></div></div></div>`;
   if (s.pic === "workspace") return `<div class="dragpic wsp"><div class="ws-col">${cblock(SETUP_HEAD, '<span class="ws-note">Se hace UNA vez, al empezar</span>')}</div><div class="ws-col">${cblock(LOOP_HEAD, '<span class="ws-note">Se repite sin parar</span>')}</div></div>`;
   return "";
 }
@@ -887,6 +888,7 @@ function renderTour() {
   const t = tourDef(tour.key), s = t.steps[tour.i], last = tour.i === t.steps.length - 1, el = targetEl(s);
   clearInterval(tour.timer); clearInterval(tour.poll);
   $("#tour").classList.toggle("blocking", !s.wait);
+  if (s.closeLive && !$("#liveCode").hidden) { $("#liveCode").hidden = true; store.set("liveOpen", false); $("#codeToggle").textContent = "👀 Ver código"; refreshEditors(); }
   $("#tourPop").classList.toggle("big", !el);
   $("#tourPop").classList.toggle("has-pic", !!tourPic(s));
   $("#tourArt").innerHTML = s.photo ? `<img src="${PHOTOS[s.photo].src}" alt="">` : (!s.art || s.art === "🤖" ? faceHTML("feliz", 110) : s.art);
@@ -920,11 +922,12 @@ function renderTour() {
 function placeTour() {
   if ($("#tour").hidden) return;
   const s = tourDef(tour.key).steps[tour.i], el = targetEl(s), pop = $("#tourPop"), spot = $("#tourSpot");
-  spot.classList.toggle("nodim", ["checkedOk", "blueBlink"].includes(s.wait) && !$("#modal").hidden);
   if (!el) { spot.classList.add("none"); pop.style.left = (innerWidth - pop.offsetWidth) / 2 + "px"; pop.style.top = Math.max(12, (innerHeight - pop.offsetHeight) / 2) + "px"; return; }
   const r = el.getBoundingClientRect(), pad = 8; spot.classList.remove("none");
   Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
   const Wd = pop.offsetWidth, H = pop.offsetHeight, m = 16; let x, y;
+  // con la ventana de resultados abierta, el aviso va abajo a la izquierda para no tapar el botón Cerrar
+  if (s.wait === "modalClosed") { pop.style.left = "12px"; pop.style.top = Math.max(12, innerHeight - H - 12) + "px"; return; }
   if (r.bottom + H + m < innerHeight) { y = r.bottom + m; x = r.left + r.width / 2 - Wd / 2; }
   else if (r.top - H - m > 0) { y = r.top - H - m; x = r.left + r.width / 2 - Wd / 2; }
   else if (r.right + Wd + m < innerWidth) { x = r.right + m; y = r.top + r.height / 2 - H / 2; }

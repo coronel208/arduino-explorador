@@ -361,3 +361,5 @@ body.editing .console{display:none}
 .tour-spot.nodim{box-shadow:none;border-color:transparent}
 body.touring #modal:not([hidden]) #mActions .btn{outline:4px solid var(--yellow);outline-offset:2px}
 .tour-pop.has-pic{width:min(540px,calc(100vw - 24px));grid-template-columns:minmax(0,1fr)}.tour-pop.has-pic .tour-art{display:none}
+.starrow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:8px 12px;margin:6px 0}
+.starrow span{font-size:34px;line-height:1}.starrow b{display:block;font-size:15px}.starrow small{display:block;font-size:13px;color:#6b7785;font-weight:700}

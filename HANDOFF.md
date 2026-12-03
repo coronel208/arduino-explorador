@@ -83,3 +83,4 @@
 - boardArt (app.js): tarjeta Arduino con degradados, sombra, trazos de circuito, USB/jack metálicos, chip y capacitores con volumen. Coordenadas de pines sin cambios.
 - Tutoriales más explícitos (tours sim, project, connect, wiring, editor, editMode y CAT_INTRO): bloques dibujados con forma de pieza (`blockPic`, `.pz`), imágenes de arrastrar (`drag`, `stack`, `pic:"workspace"` en data.js, `tourPic` en app.js), línea «🧭 cómo se usa» (`how`) en cada caja nueva.
 - Paso «Comprobar» del tutorial: la ventana de resultados ya no se oscurece y su botón Cerrar se resalta (el paso solo avanza al cerrarla).
+- Tutorial Comprobar/reto azul: el paso avanza apenas se toca ✅ Comprobar (WAITS.checkedOk/blueBlink ya no esperan cerrar); paso nuevo «Tus resultados» resalta la ventana (wait: modalClosed, aviso abajo a la izquierda para no tapar Cerrar); `closeLive` cierra el panel de código al llegar a Comprobar y al reto extra; pic:"stars" explica ⭐ y 💙.
