@@ -834,14 +834,15 @@ const WAITS = {
   hasOff: () => loopBlocks().some(b => b.type === "led_off" && b.getFieldValue("PIN") === "13"),
   blinkDone: () => loopBlocks().map(b => b.type).join() === "led_on,wait_sec,led_off,wait_sec",
   running: () => state.running, checkedOk: () => state.lastCheckOk === "blink", modalClosed: () => $("#modal").hidden,
-  fast1: () => loopBlocks().filter(b => b.type === "wait_sec").some(waitFast),
-  fast2: () => { const w = loopBlocks().filter(b => b.type === "wait_sec"); return w.length >= 2 && w.every(waitFast); },
+  fast1: () => loopBlocks().filter(b => b.type === "wait_sec").some(waitExact),
+  fast2: () => { const w = loopBlocks().filter(b => b.type === "wait_sec"); return w.length >= 2 && w.every(waitExact); },
   stopped: () => state.ranOnce && !state.running, liveOpen: () => !$("#liveCode").hidden, blueBlink: () => blue("blink"),
   hasBuzzer8: () => state.comps.some(c => c.type === "buzzer"), hasLed12: () => state.comps.some(c => c.type === "led"),
   isEditing: () => editing(), hasBB: () => bbOn(), compAdded: () => state.comps.length > 0, wireMade: () => (state.wires || []).length > 0, compWorks: () => state.comps.some(c => c.pin),
   compOnBB: () => !!state.circ && state.comps.some(c => (LEGS[c.type] || []).some(([, dx]) => state.circ.H.has(hk(legPos(c, dx).x, legPos(c, dx).y)))),
 };
-const waitFast = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return b.getFieldValue("UNIT") === "ms" ? n <= 250 : n <= 0.25; };
+// el tutorial exige 0.2 exacto: con «menor o igual» pasaba mientras se escribía el 0
+const waitExact = b => { const n = +b.getInputTargetBlock("SECS")?.getFieldValue("NUM"); return n === (b.getFieldValue("UNIT") === "ms" ? 200 : 0.2); };
 const WAIT_MSG = { modalClosed: "Lee los resultados y toca «Cerrar»", fast1: "Cambia el 1 de la primera espera por 0.2", fast2: "Ahora cambia también la segunda espera a 0.2", hasOn: "Arrastra «encender LED pin 13» dentro de «Repetir siempre»", hasWait1: "Pon «esperar» debajo de encender", hasOff: "Agrega «apagar LED pin 13»", blinkDone: "Debe quedar: encender, esperar, apagar, esperar", running: "Presiona ▶ Empezar", checkedOk: "Toca ✅ Comprobar",
   stopped: "Presiona ■ Parar", liveOpen: "Toca 👀 Ver código", blueBlink: "Toca ✅ Comprobar",
   hasBuzzer8: "Conecta un zumbador", hasLed12: "Conecta un LED", isEditing: "Toca «✏️ Editar circuito»", hasBB: "Arrastra la protoboard del panel de Piezas", compAdded: "Arrastra un componente del panel de Piezas", compOnBB: "Arrastra el componente hasta la protoboard",
@@ -885,6 +886,7 @@ function startTour(key) {
 }
 const targetEl = s => s.target?.startsWith("@wait") ? loopBlocks().filter(b => b.type === "wait_sec")[+s.target.slice(5)]?.getSvgRoot() : s.target && $(s.target);
 function renderTour() {
+  if (window.Blockly) { try { Blockly.hideChaff(); Blockly.WidgetDiv.hide(); } catch {} } // cierra el campo que quedó abierto del paso anterior
   const t = tourDef(tour.key), s = t.steps[tour.i], last = tour.i === t.steps.length - 1, el = targetEl(s);
   clearInterval(tour.timer); clearInterval(tour.poll);
   $("#tour").classList.toggle("blocking", !s.wait);
@@ -949,7 +951,7 @@ $("#tourNext").onclick = () => {
   if (STEPS.includes(tour.key)) {
     const nk = nextStep();
     if (nk) { go("home"); modal("🎉 ¡Paso completado!", `<p class="big-p">Siguiente paso: <b>${STEP_NAME[nk]}</b></p>`, [[`Ir al paso ${STEP_NAME[nk]} →`, "go", () => startTour(nk)]]); }
-    else if (tour.key === "project") { go("lab"); modal("🔓 ¡Laboratorio desbloqueado!", "<p class='big-p'>Ya puedes hacer los 20 retos: 10 en bloques y 10 en código. ¡Colecciona ⭐ y 💙!</p>"); }
+    else if (tour.key === "project") { go("lab"); modal("🔓 ¡Laboratorio desbloqueado!", "<p class='big-p'>Ya puedes hacer los 25 retos: 15 en bloques y 10 en código. ¡Colecciona ⭐ y 💙!</p>"); }
   }
   if (state.view === "home") renderHome();
 };

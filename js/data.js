@@ -586,7 +586,7 @@ const TOURS = {
   welcome: { name: "Bienvenida", steps: [
     { art: "🤖", title: "¡Hola, soy Chispi!", text: "Bienvenido a Chispi Lab, el laboratorio donde vas a construir inventos con luces, sonidos y motores." },
     { photo: "uno3d", title: "Esta es la tarjeta Arduino UNO", text: "Es una tarjeta real que usan inventores de todo el mundo. Aquí aprenderás a darle órdenes, primero con bloques y luego con código." },
-    { art: "🗺️", title: "Tu camino", text: "Sigue los 2 pasos en orden: 1) Conoce la tarjeta y 2) Tu primer experimento con Chispi, donde aprenderás a usar todo el laboratorio. ¡Después se abren los 20 retos!" },
+    { art: "🗺️", title: "Tu camino", text: "Sigue los 2 pasos en orden: 1) Conoce la tarjeta y 2) Tu primer experimento con Chispi, donde aprenderás a usar todo el laboratorio. ¡Después se abren los 25 retos!" },
     { art: "⭐💙", title: "Colecciona estrellas", text: "Cada reto que completes te da una ⭐ dorada. Si haces el reto extra, ganas una 💙 estrella azul. ¡Colecciónalas todas!" },
   ] },
   sim: { name: "Cómo funciona el simulador", view: "lab", mission: "blink", steps: [
