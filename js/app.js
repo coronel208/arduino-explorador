@@ -976,7 +976,7 @@ function setEditing(on) {
 }
 $("#editBtn").onclick = () => setEditing(!editing());
 $("#chispiX").onclick = () => $("#chispi").hidden = true;
-// Menú de tutoriales por secciones; cada sección abre sus clases en un panel al costado (a la izquierda si cabe)
+// Panel de tutoriales: Chispi pregunta qué quieres aprender y muestra las clases de cada sección
 let tutClose = null;
 function tutGroups() {
   const L = (k, n) => [n || LESSONS[k].name.replace("Clase: ", "").replace("Componente: ", ""), () => startTour("lesson:" + k)];
@@ -987,25 +987,40 @@ function tutGroups() {
     ["Código", [["Con bloques", null], ...["intro", "setup_loop", "ciclos", "condicionales", "sensores", "variables", "consola"].map(k => L(k)), ["En Arduino", null], ...["codigo", "tone", "if_codigo", "serial", "for", "analog", "random"].map(k => L(k)), ["Guía: de bloques a código", () => { if (editing()) setEditing(false); $("#codeHelp").click(); }]]],
   ];
 }
-$("#tutBtn").onclick = e => {
-  if (e.currentTarget.dataset.open) { tutClose?.(); return; }
-  const bt = e.currentTarget, r = bt.getBoundingClientRect(), m = document.createElement("div"); m.id = "tutMenu"; bt.dataset.open = "1";
-  m.innerHTML = tutGroups().map(([n], i) => `<button data-g="${i}">${n}<span>▸</span></button>`).join("");
-  document.body.appendChild(m); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px"; m.style.top = r.bottom + 4 + "px";
-  let sub = null;
-  const open = i => {
-    sub?.remove(); const items = tutGroups()[i][1]; sub = document.createElement("div"); sub.className = "tut-sub";
-    sub.innerHTML = items.map(([n, fn], j) => fn ? `<button data-j="${j}">${n}</button>` : `<b>${n}</b>`).join("");
-    document.body.appendChild(sub); const mr = m.getBoundingClientRect(), w = sub.offsetWidth;
-    sub.style.left = (mr.left - w - 6 >= 8 ? mr.left - w - 6 : mr.right + 6) + "px"; sub.style.top = mr.top + "px";
-    $$("#tutMenu [data-g]").forEach(x => x.classList.toggle("on", +x.dataset.g === i));
-    sub.onclick = ev => { const x = ev.target.closest("[data-j]"); if (!x) return; close(); items[+x.dataset.j][1](); };
+const TUT_INFO = [
+  ["🧭", "Para conocer la página y armar circuitos", "¡Vamos a explorar! ¿Qué parte quieres conocer?", "feliz"],
+  ["🔌", "LED, botón, motor, sensores y más", "Elige una pieza y te cuento cómo se conecta.", "sorprendido"],
+  ["💻", "Con bloques y en Arduino", "¡A programar! Empieza por arriba si es tu primera vez.", "guino"],
+];
+$("#tutBtn").onclick = () => {
+  if (tutClose) return tutClose();
+  const groups = tutGroups(), p = document.createElement("aside"); p.id = "tutPanel"; p.setAttribute("aria-label", "Tutoriales");
+  p.innerHTML = `<button class="tp-x" aria-label="Cerrar">✕</button><div class="tp-head"><div class="tp-face"></div><p class="tp-msg" aria-live="polite"></p></div><div class="tp-body"></div>`;
+  document.body.appendChild(p);
+  const body = p.querySelector(".tp-body");
+  const talk = (m, face) => { p.querySelector(".tp-msg").textContent = m; p.querySelector(".tp-face").innerHTML = faceHTML(face, 84); };
+  const show = i => {
+    if (i === null) {
+      talk("¡Hola! Soy Chispi. ¿Qué quieres aprender hoy?", "neutral");
+      body.innerHTML = groups.map(([n], g) => `<button class="tp-cat" data-g="${g}"><i>${TUT_INFO[g][0]}</i><span><b>${n}</b><small>${TUT_INFO[g][1]}</small></span></button>`).join("");
+    } else {
+      talk(TUT_INFO[i][2], TUT_INFO[i][3]);
+      body.innerHTML = `<button class="tp-back">← Volver</button><h3>${groups[i][0]}</h3>` + groups[i][1].map(([n, fn], j) => fn ? `<button class="tp-item" data-g="${i}" data-j="${j}">${n}</button>` : `<h4>${n}</h4>`).join("");
+    }
+    body.scrollTop = 0; body.classList.remove("in"); void body.offsetWidth; body.classList.add("in");
   };
-  const close = tutClose = () => { m.remove(); sub?.remove(); delete bt.dataset.open; tutClose = null; };
-  m.onmouseover = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
-  m.onclick = ev => { const g = ev.target.closest("[data-g]"); if (g) open(+g.dataset.g); };
-
-  setTimeout(() => addEventListener("pointerdown", function h(ev) { if (ev.target.closest("#tutMenu,.tut-sub,#tutBtn")) return; close(); removeEventListener("pointerdown", h); }), 0);
+  const outside = e => { if (!e.target.closest("#tutPanel,#tutBtn")) tutClose(); };
+  const esc = e => { if (e.key === "Escape") tutClose(); };
+  tutClose = () => { p.remove(); removeEventListener("pointerdown", outside, true); removeEventListener("keydown", esc); tutClose = null; };
+  p.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.classList.contains("tp-x")) return tutClose();
+    if (b.classList.contains("tp-back")) return show(null);
+    if (b.dataset.j === undefined) return show(+b.dataset.g);
+    const run = groups[+b.dataset.g][1][+b.dataset.j][1]; tutClose(); run();
+  };
+  addEventListener("pointerdown", outside, true); addEventListener("keydown", esc);
+  show(null);
 };
 $("#codeHelp").onclick = () => {
   if (editing()) setEditing(false);
